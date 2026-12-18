@@ -75,10 +75,11 @@ class _BoardScreenState extends State<BoardScreen> {
     if (created != null) await _load();
   }
 
-  Future<void> _moveChore(Chore chore, ChoreColumn to) async {
+  /// Moves [chore] to the top of column [to], or to [position] in it.
+  Future<void> _moveChore(Chore chore, ChoreColumn to, {int? position}) async {
     String? error;
     try {
-      await widget.api.moveChore(chore.id, to: to);
+      await widget.api.moveChore(chore.id, to: to, position: position);
     } on ChorebanApiException catch (e) {
       error = e.message;
     } on HouseholdUnreachable {
@@ -147,6 +148,11 @@ class _BoardScreenState extends State<BoardScreen> {
                         column,
                         onOpen: _editChore,
                         onMove: _moveChore,
+                        onDrop: (chore, position) => _moveChore(
+                          chore,
+                          column.column,
+                          position: position,
+                        ),
                       ),
                     ),
                 ],
@@ -157,7 +163,12 @@ class _BoardScreenState extends State<BoardScreen> {
 }
 
 class _ColumnView extends StatelessWidget {
-  const _ColumnView(this.column, {required this.onOpen, required this.onMove});
+  const _ColumnView(
+    this.column, {
+    required this.onOpen,
+    required this.onMove,
+    required this.onDrop,
+  });
 
   final BoardColumn column;
 
@@ -167,8 +178,31 @@ class _ColumnView extends StatelessWidget {
   /// Moves a Chore to the top of another column.
   final void Function(Chore chore, ChoreColumn to) onMove;
 
+  /// Moves a dragged Chore into this column at a zero-based position,
+  /// counted without the Chore itself.
+  final void Function(Chore chore, int position) onDrop;
+
+  /// Drops [dragged] at [position], unless that is where it already is.
+  void _drop(_DraggedChore dragged, int position) {
+    final unmoved =
+        dragged.chore.column == column.column && dragged.index == position;
+    if (!unmoved) onDrop(dragged.chore, position);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Dropping anywhere in the column outside the cards puts the Chore at
+    // the bottom.
+    return DragTarget<_DraggedChore>(
+      onAcceptWithDetails: (details) => _drop(
+        details.data,
+        column.chores.where((c) => c.id != details.data.chore.id).length,
+      ),
+      builder: (context, candidates, _) => _list(context),
+    );
+  }
+
+  Widget _list(BuildContext context) {
     // Each column scrolls on its own, and any of them can be pulled to
     // refresh the Board.
     return ListView(
@@ -181,13 +215,92 @@ class _ColumnView extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        for (final chore in column.chores)
-          _ChoreCard(
-            chore,
-            onTap: () => onOpen(chore),
-            onMove: (to) => onMove(chore, to),
+        for (final (index, chore) in column.chores.indexed)
+          _DraggableChore(
+            _DraggedChore(chore, index),
+            onDrop: _drop,
+            child: _ChoreCard(
+              chore,
+              onTap: () => onOpen(chore),
+              onMove: (to) => onMove(chore, to),
+            ),
           ),
+        // Room below the cards to drop a Chore at the bottom.
+        const SizedBox(height: 80),
       ],
+    );
+  }
+}
+
+/// A Chore being dragged, and its index in the column it is dragged from.
+class _DraggedChore {
+  const _DraggedChore(this.chore, this.index);
+
+  final Chore chore;
+  final int index;
+}
+
+/// A Chore card that can be picked up with a long press (so a tap still
+/// opens the editor), and that other Chores can be dropped on.
+///
+/// A Chore dropped on the card takes the card's place: it lands above the
+/// card, or below it when dragged down from higher in the same column. Either
+/// way its new position is the card's index.
+class _DraggableChore extends StatelessWidget {
+  const _DraggableChore(
+    this.dragged, {
+    required this.onDrop,
+    required this.child,
+  });
+
+  final _DraggedChore dragged;
+  final void Function(_DraggedChore dropped, int position) onDrop;
+  final Widget child;
+
+  bool _landsBelow(_DraggedChore other) =>
+      other.chore.column == dragged.chore.column && other.index < dragged.index;
+
+  @override
+  Widget build(BuildContext context) {
+    final marker = Container(
+      height: 3,
+      margin: const EdgeInsets.symmetric(horizontal: 8),
+      color: Theme.of(context).colorScheme.primary,
+    );
+    return DragTarget<_DraggedChore>(
+      onWillAcceptWithDetails: (details) =>
+          details.data.chore.id != dragged.chore.id,
+      onAcceptWithDetails: (details) => onDrop(details.data, dragged.index),
+      builder: (context, candidates, _) {
+        final incoming = candidates.nonNulls.firstOrNull;
+        return LayoutBuilder(
+          builder: (context, constraints) => LongPressDraggable<_DraggedChore>(
+            data: dragged,
+            feedback: Material(
+              color: Colors.transparent,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                child: Card(
+                  elevation: 6,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(dragged.chore.title),
+                  ),
+                ),
+              ),
+            ),
+            childWhenDragging: Opacity(opacity: 0.4, child: child),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (incoming != null && !_landsBelow(incoming)) marker,
+                child,
+                if (incoming != null && _landsBelow(incoming)) marker,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

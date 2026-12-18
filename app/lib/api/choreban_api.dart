@@ -31,10 +31,12 @@ abstract interface class ChorebanApi {
   /// title).
   Future<Chore> createChore({required String title, String notes = ''});
 
-  /// Moves a Chore to the top of column [to] and returns it. Throws
-  /// [ChorebanApiException] if the server rejects the move (for example, the
-  /// Chore no longer exists).
-  Future<Chore> moveChore(int id, {required ChoreColumn to});
+  /// Moves a Chore into column [to] and returns it. It goes to the top, or
+  /// with [position] to that zero-based index in the column, counted without
+  /// the moved Chore. Throws [ChorebanApiException] if the server rejects the
+  /// move (for example, the Chore no longer exists, or [position] is past the
+  /// end of the column).
+  Future<Chore> moveChore(int id, {required ChoreColumn to, int? position});
 
   /// Saves [edit] to the Chore with [id], changing only the fields it sets,
   /// and returns the updated Chore. Throws [ChorebanApiException] if the
