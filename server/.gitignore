@@ -1,0 +1,4 @@
+/choreban
+*.db
+*.db-shm
+*.db-wal
