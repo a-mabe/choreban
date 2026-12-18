@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:choreban/api/choreban_api.dart';
@@ -21,6 +22,110 @@ void main() {
           return http.Response('{"error": "not found"}', 404);
         }),
       );
+
+  /// A client whose server answers every request with [respond], and which
+  /// records the requests it was sent in [sent].
+  HttpChorebanApi answering(
+    http.Response Function(http.Request request) respond, {
+    List<http.Request>? sent,
+  }) => HttpChorebanApi(
+    address,
+    client: MockClient((request) async {
+      sent?.add(request);
+      return respond(request);
+    }),
+  );
+
+  test(
+    'adding a Member posts the name and parses the member fixture',
+    () async {
+      final sent = <http.Request>[];
+      final api = answering(
+        (_) => http.Response(readFixture('member.json'), 201),
+        sent: sent,
+      );
+
+      final member = await api.addMember('Sam');
+
+      expect((member.id, member.name), (1, 'Sam'));
+      expect(sent.single.method, 'POST');
+      expect(sent.single.url, address.resolve('/api/members'));
+      expect(jsonDecode(sent.single.body), {'name': 'Sam'});
+    },
+  );
+
+  test(
+    'renaming a Member patches the name and parses the member fixture',
+    () async {
+      final sent = <http.Request>[];
+      final api = answering(
+        (_) => http.Response(readFixture('member.json'), 200),
+        sent: sent,
+      );
+
+      final member = await api.renameMember(1, 'Sam');
+
+      expect((member.id, member.name), (1, 'Sam'));
+      expect(sent.single.method, 'PATCH');
+      expect(sent.single.url, address.resolve('/api/members/1'));
+      expect(jsonDecode(sent.single.body), {'name': 'Sam'});
+    },
+  );
+
+  test(
+    'an error response becomes a ChorebanApiException with its message',
+    () async {
+      final api = answering(
+        (_) => http.Response(readFixture('error.json'), 400),
+      );
+
+      await expectLater(
+        api.addMember(''),
+        throwsA(
+          isA<ChorebanApiException>()
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having((e) => e.message, 'message', "Name can't be empty."),
+        ),
+      );
+    },
+  );
+
+  test('a 404 error response is a ChorebanApiException too', () async {
+    final api = answering(
+      (_) => http.Response('{"error": "no such Member"}', 404),
+    );
+
+    await expectLater(
+      api.renameMember(999, 'Sam'),
+      throwsA(
+        isA<ChorebanApiException>().having(
+          (e) => e.statusCode,
+          'statusCode',
+          404,
+        ),
+      ),
+    );
+  });
+
+  test(
+    'a non-Choreban error page means the Household is unreachable',
+    () async {
+      final api = answering((_) => http.Response('<h1>Bad Gateway</h1>', 502));
+
+      await expectLater(api.getMembers(), throwsA(isA<HouseholdUnreachable>()));
+    },
+  );
+
+  test('parses the members fixture into current Members', () async {
+    final api = serving(
+      '/api/members',
+      http.Response(readFixture('members.json'), 200),
+    );
+
+    final members = await api.getMembers();
+
+    expect(members.map((m) => (m.id, m.name)), [(1, 'Sam'), (2, 'Alex')]);
+  });
 
   test('parses the board fixture into the three columns in order', () async {
     final api = serving(

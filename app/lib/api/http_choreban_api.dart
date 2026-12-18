@@ -17,7 +17,13 @@ class HttpChorebanApi implements ChorebanApi {
 
   @override
   Future<void> checkHealth() async {
-    final body = await _get('/api/health');
+    final Object? body;
+    try {
+      body = await _send('GET', '/api/health');
+    } on ChorebanApiException catch (e) {
+      // Something answered with an error: not a working Choreban server.
+      throw HouseholdUnreachable(e);
+    }
     if (body is! Map || body['status'] != 'ok') {
       throw HouseholdUnreachable('unexpected health response: $body');
     }
@@ -25,21 +31,60 @@ class HttpChorebanApi implements ChorebanApi {
 
   @override
   Future<Board> getBoard() async =>
-      Board.fromJson(await _get('/api/board') as Map<String, dynamic>);
+      Board.fromJson(await _send('GET', '/api/board') as Map<String, dynamic>);
 
-  /// GETs [path] and decodes its JSON body. Any failure to get a successful
-  /// JSON answer means the Household can't be reached.
-  Future<Object?> _get(String path) async {
+  @override
+  Future<List<Member>> getMembers() async {
+    final body = await _send('GET', '/api/members') as Map<String, dynamic>;
+    return [
+      for (final m in body['members'] as List)
+        Member.fromJson(m as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<Member> addMember(String name) async => Member.fromJson(
+    await _send('POST', '/api/members', body: {'name': name})
+        as Map<String, dynamic>,
+  );
+
+  @override
+  Future<Member> renameMember(int id, String name) async => Member.fromJson(
+    await _send('PATCH', '/api/members/$id', body: {'name': name})
+        as Map<String, dynamic>,
+  );
+
+  /// Sends a request to [path], with [body] as JSON if given, and decodes the
+  /// JSON answer.
+  ///
+  /// A non-2xx answer carrying the API's `{"error": ...}` body throws
+  /// [ChorebanApiException]. Any other failure to get a JSON answer (no
+  /// connection, a timeout, something other than a Choreban server
+  /// answering) throws [HouseholdUnreachable].
+  Future<Object?> _send(String method, String path, {Object? body}) async {
+    final http.Response res;
     try {
-      final res = await _client.get(address.resolve(path)).timeout(_timeout);
-      if (res.statusCode != 200) {
-        throw HouseholdUnreachable('GET $path: status ${res.statusCode}');
+      final request = http.Request(method, address.resolve(path));
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(body);
       }
-      return jsonDecode(utf8.decode(res.bodyBytes));
-    } on HouseholdUnreachable {
-      rethrow;
+      res = await http.Response.fromStream(
+        await _client.send(request).timeout(_timeout),
+      ).timeout(_timeout);
     } catch (e) {
       throw HouseholdUnreachable(e);
     }
+    final Object? json;
+    try {
+      json = jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (e) {
+      throw HouseholdUnreachable('$method $path: status ${res.statusCode}, $e');
+    }
+    if (res.statusCode >= 200 && res.statusCode < 300) return json;
+    if (json is Map && json['error'] is String) {
+      throw ChorebanApiException(res.statusCode, json['error'] as String);
+    }
+    throw HouseholdUnreachable('$method $path: status ${res.statusCode}');
   }
 }

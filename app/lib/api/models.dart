@@ -56,3 +56,14 @@ class Chore {
   final int id;
   final String title;
 }
+
+/// A person who belongs to the Household. All Members are equals.
+class Member {
+  const Member({required this.id, required this.name});
+
+  factory Member.fromJson(Map<String, dynamic> json) =>
+      Member(id: json['id'] as int, name: json['name'] as String);
+
+  final int id;
+  final String name;
+}
