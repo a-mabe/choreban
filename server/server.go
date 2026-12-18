@@ -25,6 +25,10 @@ type Options struct {
 	Location *time.Location // the Household timezone; nil means the machine's
 	Clock    Clock          // source of the current time; nil means SystemClock
 	WebDir   string         // directory holding the Flutter web build; empty serves a placeholder page
+
+	// DevCORSOrigin, if set, lets a web page served from that one origin call
+	// the API (for `flutter run -d chrome` during development). Empty: off.
+	DevCORSOrigin string
 }
 
 // Server is the Choreban HTTP handler.
@@ -32,6 +36,7 @@ type Server struct {
 	clock    Clock
 	location *time.Location
 	mux      *http.ServeMux
+	handler  http.Handler
 	db       *sql.DB
 }
 
@@ -67,10 +72,11 @@ func New(opts Options) (*Server, error) {
 	s.mux.HandleFunc("/api", s.handleAPINotFound)
 	s.mux.HandleFunc("/api/", s.handleAPINotFound)
 	s.mux.Handle("/", web)
+	s.handler = withDevCORS(opts.DevCORSOrigin, s.mux)
 	return s, nil
 }
 
-func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.ServeHTTP(w, r) }
 
 // Close releases the database.
 func (s *Server) Close() error { return s.db.Close() }

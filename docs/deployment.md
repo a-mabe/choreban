@@ -45,6 +45,7 @@ Each setting can be a command-line flag or an environment variable. Flags take p
 | `-db` | `CHOREBAN_DB` | `choreban.db` (in the working directory) | Path to the SQLite file. It is created, and kept up to date, when the server starts. |
 | `-timezone` | `CHOREBAN_TIMEZONE` | the machine's timezone | The Household's timezone as an IANA name, e.g. `America/New_York`. It decides when a Due date has passed and when Chores move to History. Set it explicitly so it doesn't change if the machine's settings do. |
 | `-web` | `CHOREBAN_WEB` | none (placeholder page) | Directory of the Flutter web build, e.g. `dist/web`. The server won't start if it is set but missing. |
+| `-dev-cors` | `CHOREBAN_DEV_CORS` | none | **Development only; never set on the home server.** See [development.md](development.md). |
 
 To try it out:
 

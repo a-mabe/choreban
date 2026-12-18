@@ -27,10 +27,11 @@ func main() {
 	}
 
 	srv, err := server.New(server.Options{
-		DBPath:   cfg.DBPath,
-		Location: cfg.Location,
-		Clock:    server.SystemClock{},
-		WebDir:   cfg.WebDir,
+		DBPath:        cfg.DBPath,
+		Location:      cfg.Location,
+		Clock:         server.SystemClock{},
+		WebDir:        cfg.WebDir,
+		DevCORSOrigin: cfg.DevCORSOrigin,
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -47,6 +48,9 @@ func main() {
 		httpSrv.Shutdown(shutdown)
 	}()
 
+	if cfg.DevCORSOrigin != "" {
+		log.Printf("choreban: DEVELOPMENT ONLY: allowing API calls from %s; never use -dev-cors on the home server", cfg.DevCORSOrigin)
+	}
 	log.Printf("choreban: listening on %s (database %s, timezone %s)", cfg.Addr, cfg.DBPath, cfg.Location)
 	if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
