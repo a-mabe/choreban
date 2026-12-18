@@ -32,6 +32,7 @@ type choreEdit struct {
 var choreEdits = []choreEdit{
 	{field: "title", column: "title", value: editTitle},
 	{field: "notes", column: "notes", value: editNotes},
+	{field: "dueDate", column: "due_date", value: editDueDate},
 }
 
 func editTitle(_ *sql.Tx, raw json.RawMessage) (any, error) {
@@ -115,5 +116,6 @@ func (s *Server) handleEditChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not save the Chore")
 		return
 	}
+	c.markOverdue(s.today())
 	writeJSON(w, http.StatusOK, c)
 }

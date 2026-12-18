@@ -37,11 +37,13 @@ func (s *Server) loadBoard() (boardResponse, error) {
 		return board, err
 	}
 	defer rows.Close()
+	today := s.today()
 	for rows.Next() {
 		c, err := scanChore(rows)
 		if err != nil {
 			return board, err
 		}
+		c.markOverdue(today)
 		col := &board.Columns[index[c.Column]]
 		col.Chores = append(col.Chores, c)
 	}
