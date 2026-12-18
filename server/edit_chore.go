@@ -59,7 +59,7 @@ func editNotes(_ *sql.Tx, raw json.RawMessage) (any, error) {
 func (s *Server) handleEditChore(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "no such Chore")
+		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
 	}
 	var fields map[string]json.RawMessage
@@ -105,7 +105,7 @@ func (s *Server) handleEditChore(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := scanChore(row)
 	if errors.Is(err, sql.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "no such Chore")
+		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
 	}
 	if err == nil {

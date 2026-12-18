@@ -39,6 +39,12 @@ class HttpChorebanApi implements ChorebanApi {
             as Map<String, dynamic>,
       );
 
+  @override
+  Future<Chore> editChore(int id, ChoreEdit edit) async => Chore.fromJson(
+    await _send('PATCH', '/api/chores/$id', edit.toJson())
+        as Map<String, dynamic>,
+  );
+
   /// Sends a request to [path], with [body] as JSON if given, and decodes the
   /// JSON answer.
   ///
