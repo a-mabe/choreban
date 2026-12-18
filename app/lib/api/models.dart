@@ -56,6 +56,7 @@ class Chore {
     this.movedIntoDoneAt,
     this.dueDate,
     this.overdue = false,
+    this.assignee,
   });
 
   factory Chore.fromJson(Map<String, dynamic> json) => Chore(
@@ -73,6 +74,10 @@ class Chore {
       _ => null,
     },
     overdue: json['overdue'] as bool,
+    assignee: switch (json['assignee']) {
+      final Map<String, dynamic> m => Member.fromJson(m),
+      _ => null,
+    },
   );
 
   final int id;
@@ -93,6 +98,9 @@ class Chore {
   /// Whether the Chore is Overdue, as the server worked it out in the
   /// Household timezone. Never true in Done.
   final bool overdue;
+
+  /// The Member the Chore is assigned to, with their current name, or null.
+  final Member? assignee;
 }
 
 /// Reads a Due date as the API writes it, `YYYY-MM-DD`.

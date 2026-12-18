@@ -18,7 +18,7 @@ void main() {
     final chore = (await api.getBoard()).columns
         .expand((c) => c.chores)
         .firstWhere((c) => c.title == title);
-    await api.editChore(chore.id, ChoreEdit(dueDate: day));
+    await api.editChore(chore.id, ChoreEdit(dueDate: FieldUpdate.set(day)));
   }
 
   testWidgets('the Board shows each Chore\'s Due date', (tester) async {
