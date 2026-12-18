@@ -65,11 +65,17 @@ class HttpChorebanApi implements ChorebanApi {
       );
 
   @override
-  Future<Chore> moveChore(int id, {required ChoreColumn to}) async =>
-      Chore.fromJson(
-        await _send('POST', '/api/chores/$id/move', body: {'column': to.name})
-            as Map<String, dynamic>,
-      );
+  Future<Chore> moveChore(
+    int id, {
+    required ChoreColumn to,
+    int? position,
+  }) async => Chore.fromJson(
+    await _send(
+      'POST',
+      '/api/chores/$id/move',
+      body: {'column': to.name, 'position': ?position},
+    ) as Map<String, dynamic>,
+  );
 
   @override
   Future<Chore> editChore(int id, ChoreEdit edit) async => Chore.fromJson(

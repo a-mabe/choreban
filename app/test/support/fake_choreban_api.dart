@@ -90,11 +90,22 @@ class FakeChorebanApi implements ChorebanApi {
   /// Moves a Chore to the top of [to], keeping moved-into-Done-at the way
   /// the server does. An unknown id fails like the server's 404.
   @override
-  Future<Chore> moveChore(int id, {required ChoreColumn to}) async {
+  Future<Chore> moveChore(
+    int id, {
+    required ChoreColumn to,
+    int? position,
+  }) async {
     _ensureReachable();
     final old = _find(id);
     if (old == null) {
       throw const ChorebanApiException(404, "There's no such Chore.");
+    }
+    final others = _chores[to]!.where((c) => c.id != id).length;
+    if (position != null && (position < 0 || position > others)) {
+      throw const ChorebanApiException(
+        400,
+        'That position is outside the column.',
+      );
     }
     _chores[old.column]!.remove(old);
     final moved = Chore(
@@ -109,7 +120,7 @@ class FakeChorebanApi implements ChorebanApi {
           ? old.movedIntoDoneAt
           : DateTime.now().toUtc(),
     );
-    _chores[to]!.insert(0, moved);
+    _chores[to]!.insert(position ?? 0, moved);
     return moved;
   }
 
