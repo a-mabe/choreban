@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import '../chores/add_chore_screen.dart';
 
 /// The Household's Board: To do, Doing and Done side by side.
 class BoardScreen extends StatefulWidget {
@@ -47,6 +48,13 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
+  Future<void> _addChore() async {
+    final created = await Navigator.of(context).push<Chore>(
+      MaterialPageRoute(builder: (_) => AddChoreScreen(api: widget.api)),
+    );
+    if (created != null) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final board = _board;
@@ -62,6 +70,13 @@ class _BoardScreenState extends State<BoardScreen> {
             ),
         ],
       ),
+      floatingActionButton: board == null || _unreachable
+          ? null
+          : FloatingActionButton(
+              tooltip: 'Add Chore',
+              onPressed: _addChore,
+              child: const Icon(Icons.add),
+            ),
       body: _unreachable
           ? _Unreachable(onRetry: _load)
           : board == null
@@ -99,8 +114,25 @@ class _ColumnView extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        for (final chore in column.chores) ListTile(title: Text(chore.title)),
+        for (final chore in column.chores) _ChoreCard(chore),
       ],
+    );
+  }
+}
+
+class _ChoreCard extends StatelessWidget {
+  const _ChoreCard(this.chore);
+
+  final Chore chore;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(chore.title),
+      ),
     );
   }
 }
