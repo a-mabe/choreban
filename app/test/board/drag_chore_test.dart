@@ -121,6 +121,52 @@ void main() {
     expect(await titlesIn(api, ChoreColumn.todo), ['Hoover', 'Bins', 'Dishes']);
   });
 
+  testWidgets('reordering within Done skips History Chores and keeps '
+      'moved-into-Done-at', (tester) async {
+    final api = FakeChorebanApi();
+    await seed(api, ChoreColumn.done, ['Dishes', 'Old', 'Bins', 'Hoover']);
+    final old = (await api.getBoard()).columns.last.chores[1];
+    api.moveToHistory(old.id);
+    final before = {
+      for (final c in (await api.getBoard()).columns.last.chores)
+        c.title: c.movedIntoDoneAt,
+    };
+    await pumpNativeApp(tester, api: api);
+
+    await dragChore(tester, 'Dishes', tester.getCenter(find.text('Bins')));
+
+    expect(await titlesIn(api, ChoreColumn.done), ['Bins', 'Dishes', 'Hoover']);
+    final after = (await api.getBoard()).columns.last.chores;
+    for (final c in after) {
+      expect(c.movedIntoDoneAt, before[c.title], reason: c.title);
+    }
+    expect(
+      tester.getTopLeft(find.text('Bins')).dy,
+      lessThan(tester.getTopLeft(find.text('Dishes')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Dishes')).dy,
+      lessThan(tester.getTopLeft(find.text('Hoover')).dy),
+    );
+    expect(find.text('Old'), findsNothing);
+  });
+
+  testWidgets('a Chore dragged to the bottom of its own column stays there', (
+    tester,
+  ) async {
+    final api = FakeChorebanApi();
+    await seed(api, ChoreColumn.doing, ['Bins', 'Dishes', 'Hoover']);
+    await pumpNativeApp(tester, api: api);
+
+    await dragChore(tester, 'Bins', belowTheCardsOf(tester, ChoreColumn.doing));
+
+    expect(await titlesIn(api, ChoreColumn.doing), [
+      'Dishes',
+      'Hoover',
+      'Bins',
+    ]);
+  });
+
   testWidgets('a quick drag does not move the Chore or open the editor', (
     tester,
   ) async {

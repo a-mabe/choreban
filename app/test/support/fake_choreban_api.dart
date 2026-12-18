@@ -126,8 +126,11 @@ class FakeChorebanApi implements ChorebanApi {
     return chore;
   }
 
-  /// Moves a Chore to the top of [to], keeping moved-into-Done-at the way
-  /// the server does. An unknown id fails like the server's 404.
+  /// Moves a Chore to [position] in [to] (the top if null), keeping
+  /// moved-into-Done-at the way the server does. An unknown id fails like
+  /// the server's 404. History Chores are not in [_chores], so [position]
+  /// is a Board index, counted among the Chores on the Board as the server
+  /// counts it.
   @override
   Future<Chore> moveChore(
     int id, {
