@@ -180,4 +180,61 @@ void main() {
     expect(saved.title, 'Take out the recycling');
     expect(saved.assignee?.name, 'Alex');
   });
+
+  /// The options the open Assignee picker lets a Member choose.
+  List<String> choices(WidgetTester tester) => {
+    for (final item in tester.widgetList<DropdownMenuItem<int?>>(
+      find.byType(DropdownMenuItem<int?>),
+    ))
+      if (item.enabled) (item.child as Text).data!,
+  }.toList();
+
+  testWidgets('a Former Member shows as "(left)" on their Done Chore but is '
+      'not offered', (tester) async {
+    final api = FakeChorebanApi();
+    final sam = await api.addMember('Sam');
+    await api.addMember('Alex');
+    final mop = await api.createChore(title: 'Mop', assigneeId: sam.id);
+    await api.moveChore(mop.id, to: ChoreColumn.done);
+    await api.removeMember(sam.id);
+    await pumpNativeApp(tester, api: api);
+
+    await tester.tap(find.text('Mop'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: picker(), matching: find.text('Sam (left)')),
+      findsOneWidget,
+    );
+    await tester.tap(picker());
+    await tester.pumpAndSettle();
+    expect(choices(tester), ['No Assignee', 'Alex']);
+    await tester.tap(find.text('Sam (left)').last, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tapAt(Offset.zero); // close the menu if it's still open
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    final done = (await api.getBoard()).columns.last.chores.single;
+    expect(done.assignee?.name, 'Sam');
+  });
+
+  testWidgets('a Former Member is not offered for other Chores', (
+    tester,
+  ) async {
+    final api = FakeChorebanApi();
+    final sam = await api.addMember('Sam');
+    await api.addMember('Alex');
+    final mop = await api.createChore(title: 'Mop', assigneeId: sam.id);
+    await api.moveChore(mop.id, to: ChoreColumn.done);
+    await api.createChore(title: 'Bins');
+    await api.removeMember(sam.id);
+    await pumpNativeApp(tester, api: api);
+
+    await tester.tap(find.text('Bins'));
+    await tester.pumpAndSettle();
+    await tester.tap(picker());
+    await tester.pumpAndSettle();
+
+    expect(options(tester), ['No Assignee', 'Alex']);
+  });
 }

@@ -135,4 +135,25 @@ void main() {
     expect(find.text('Dishes'), findsOneWidget);
     expect(titles(await api.getHistory()), ['Dishes']);
   });
+
+  testWidgets("restoring a Former Member's Chore brings it back with no "
+      'Assignee', (tester) async {
+    final api = FakeChorebanApi();
+    final sam = await api.addMember('Sam');
+    final bins = await api.createChore(title: 'Bins', assigneeId: sam.id);
+    await api.moveChore(bins.id, to: ChoreColumn.done);
+    api.moveToHistory(bins.id);
+    await api.removeMember(sam.id);
+    await pumpNativeApp(tester, api: api);
+    await openHistory(tester);
+    expect(find.text('Sam'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Restore: Bins'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bins'), findsOneWidget);
+    expect(find.text('Sam'), findsNothing);
+  });
 }

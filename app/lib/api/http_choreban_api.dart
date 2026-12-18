@@ -55,6 +55,9 @@ class HttpChorebanApi implements ChorebanApi {
   );
 
   @override
+  Future<void> removeMember(int id) => _send('DELETE', '/api/members/$id');
+
+  @override
   Future<Chore> createChore({
     required String title,
     String notes = '',

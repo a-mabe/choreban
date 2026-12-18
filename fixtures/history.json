@@ -7,7 +7,7 @@
       "column": "done",
       "createdAt": "2026-03-01T09:00:00Z",
       "movedIntoDoneAt": "2026-03-03T18:30:00Z",
-      "dueDate": null,
+      "dueDate": "2026-03-03",
       "overdue": false,
       "assignee": { "id": 2, "name": "Sam" }
     },

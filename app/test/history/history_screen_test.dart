@@ -94,4 +94,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dishes'), findsOneWidget);
   });
+
+  testWidgets('each History Chore shows its Due date and Assignee, a Former '
+      'Member included', (tester) async {
+    final api = FakeChorebanApi();
+    final sam = await api.addMember('Sam');
+    final bins = await api.createChore(title: 'Bins', assigneeId: sam.id);
+    await api.editChore(
+      bins.id,
+      ChoreEdit(dueDate: FieldUpdate.set(DateTime(2026, 3, 3))),
+    );
+    await api.moveChore(bins.id, to: ChoreColumn.done);
+    api.moveToHistory(bins.id);
+    await finish(api, 'Dishes');
+    await api.removeMember(sam.id);
+    await pumpNativeApp(tester, api: api);
+
+    await openHistory(tester);
+
+    expect(find.text('Due 3 Mar 2026'), findsOneWidget);
+    expect(find.text('Sam'), findsOneWidget);
+  });
 }
