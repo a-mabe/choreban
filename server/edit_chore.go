@@ -32,6 +32,7 @@ type choreEdit struct {
 var choreEdits = []choreEdit{
 	{field: "title", column: "title", value: editTitle},
 	{field: "notes", column: "notes", value: editNotes},
+	{field: "assigneeId", column: "assignee_id", value: editAssignee},
 }
 
 func editTitle(_ *sql.Tx, raw json.RawMessage) (any, error) {
