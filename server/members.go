@@ -81,7 +81,8 @@ func readMemberName(w http.ResponseWriter, r *http.Request) (string, bool) {
 }
 
 // handleRenameMember changes a Member's one stored name. Chores refer to
-// Members by id, so the new name shows everywhere.
+// Members by id, so the new name shows everywhere. A Former Member is not
+// found, like an unknown id.
 func (s *Server) handleRenameMember(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
@@ -92,7 +93,7 @@ func (s *Server) handleRenameMember(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := s.db.ExecContext(r.Context(), "UPDATE members SET name = ? WHERE id = ?", name, id)
+	result, err := s.db.ExecContext(r.Context(), "UPDATE members SET name = ? WHERE id = ? AND former = 0", name, id)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not rename the Member")
 		return
