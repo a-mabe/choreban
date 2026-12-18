@@ -141,12 +141,11 @@ func TestRestoredChoreMatchesFixture(t *testing.T) {
 func TestDropPositionsInDoneStayExactAfterARestore(t *testing.T) {
 	s := newTestServer(t)
 	dishes := s.createChore(map[string]any{"title": "Dishes"})
-	s.finish(dishes.ID) // Dishes is in the History, at the top of Done's order
-	// Below Dishes in Done's stored order.
+	s.finish(dishes.ID) // Dishes is in the History, but keeps a place in Done's order
 	bins := s.createChore(map[string]any{"title": "Bins"})
-	s.moveTo(bins.ID, "done", 1)
+	s.moveTo(bins.ID, "done", 0)
 	mop := s.createChore(map[string]any{"title": "Mop"})
-	s.moveTo(mop.ID, "done", 2)
+	s.moveTo(mop.ID, "done", 1)
 	s.restore(dishes.ID)
 	plants := s.createChore(map[string]any{"title": "Plants"})
 
@@ -166,5 +165,21 @@ func TestARestoredChoreKeepsItsDueDateAndCanBeOverdue(t *testing.T) {
 
 	if restored.DueDate != "2026-03-12" || !restored.Overdue {
 		t.Errorf("restored dueDate %q, overdue %v; want 2026-03-12, Overdue", restored.DueDate, restored.Overdue)
+	}
+}
+
+func TestARestoredChoreKeepsItsAssignee(t *testing.T) {
+	s := newTestServer(t)
+	sam := s.addMember("Sam")
+	bins := s.createChore(map[string]any{"title": "Take out the bins", "assigneeId": sam.ID})
+	s.finish(bins.ID)
+
+	restored := decode[chore](t, s.restore(bins.ID))
+
+	if restored.Assignee == nil || *restored.Assignee != sam {
+		t.Errorf("restored assignee = %+v, want Sam", restored.Assignee)
+	}
+	if got := s.board().chore(t, bins.ID); got.Assignee == nil || *got.Assignee != sam {
+		t.Errorf("Board assignee = %+v, want Sam", got.Assignee)
 	}
 }
