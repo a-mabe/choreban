@@ -53,6 +53,7 @@ class Chore {
     this.notes = '',
     required this.column,
     required this.createdAt,
+    this.movedIntoDoneAt,
   });
 
   factory Chore.fromJson(Map<String, dynamic> json) => Chore(
@@ -61,6 +62,10 @@ class Chore {
     notes: json['notes'] as String,
     column: ChoreColumn.fromJson(json['column']),
     createdAt: DateTime.parse(json['createdAt'] as String),
+    movedIntoDoneAt: switch (json['movedIntoDoneAt']) {
+      final String at => DateTime.parse(at),
+      _ => null,
+    },
   );
 
   final int id;
@@ -70,4 +75,7 @@ class Chore {
   final String notes;
   final ChoreColumn column;
   final DateTime createdAt;
+
+  /// When the Chore last moved into Done; null while it is outside Done.
+  final DateTime? movedIntoDoneAt;
 }

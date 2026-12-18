@@ -82,6 +82,10 @@ void main() {
     expect(bins.column, ChoreColumn.todo);
     expect(bins.createdAt, DateTime.utc(2026, 3, 10, 16));
     expect(todo[0].notes, '');
+    expect(bins.movedIntoDoneAt, isNull);
+    final done = board.columns.last.chores.single;
+    expect(done.title, 'Hoover the stairs');
+    expect(done.movedIntoDoneAt, DateTime.utc(2026, 3, 10, 15, 30));
   });
 
   test(
@@ -143,6 +147,42 @@ void main() {
     await expectLater(
       api.createChore(title: 'Dishes'),
       throwsA(isA<HouseholdUnreachable>()),
+    );
+  });
+
+  test('moving a Chore posts the target column and parses the Chore', () async {
+    late http.Request sent;
+    final api = HttpChorebanApi(
+      address,
+      client: MockClient((request) async {
+        sent = request;
+        return http.Response(readFixture('chore_in_done.json'), 200);
+      }),
+    );
+
+    final chore = await api.moveChore(6, to: ChoreColumn.done);
+
+    expect(sent.method, 'POST');
+    expect(sent.url, address.resolve('/api/chores/6/move'));
+    expect(jsonDecode(sent.body), {'column': 'done'});
+    expect(chore.id, 6);
+    expect(chore.column, ChoreColumn.done);
+    expect(chore.movedIntoDoneAt, DateTime.utc(2026, 3, 10, 15, 30));
+  });
+
+  test('moving a Chore that is gone throws ChorebanApiException', () async {
+    final api = HttpChorebanApi(
+      address,
+      client: MockClient(
+        (_) async => http.Response('{"error": "There is no such Chore."}', 404),
+      ),
+    );
+
+    await expectLater(
+      api.moveChore(99, to: ChoreColumn.doing),
+      throwsA(
+        isA<ChorebanApiException>().having((e) => e.statusCode, 'status', 404),
+      ),
     );
   });
 }

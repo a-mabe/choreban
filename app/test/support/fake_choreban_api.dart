@@ -52,6 +52,49 @@ class FakeChorebanApi implements ChorebanApi {
     return chore;
   }
 
+  /// Moves a Chore to the top of [to], keeping moved-into-Done-at the way
+  /// the server does. An unknown id fails like the server's 404.
+  @override
+  Future<Chore> moveChore(int id, {required ChoreColumn to}) async {
+    _ensureReachable();
+    final old = _find(id);
+    if (old == null) {
+      throw const ChorebanApiException(404, 'There is no such Chore.');
+    }
+    _chores[old.column]!.remove(old);
+    final moved = Chore(
+      id: old.id,
+      title: old.title,
+      notes: old.notes,
+      column: to,
+      createdAt: old.createdAt,
+      movedIntoDoneAt: to != ChoreColumn.done
+          ? null
+          : old.column == ChoreColumn.done
+          ? old.movedIntoDoneAt
+          : DateTime.now().toUtc(),
+    );
+    _chores[to]!.insert(0, moved);
+    return moved;
+  }
+
+  /// Removes a Chore without the app knowing, as if another Member's device
+  /// had deleted it.
+  Future<void> deleteChoreForTest(int id) async {
+    for (final chores in _chores.values) {
+      chores.removeWhere((c) => c.id == id);
+    }
+  }
+
+  Chore? _find(int id) {
+    for (final chores in _chores.values) {
+      for (final c in chores) {
+        if (c.id == id) return c;
+      }
+    }
+    return null;
+  }
+
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');
   }

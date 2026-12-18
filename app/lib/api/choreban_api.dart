@@ -18,6 +18,11 @@ abstract interface class ChorebanApi {
   /// [ChorebanApiException] if the server rejects it (for example, an empty
   /// title).
   Future<Chore> createChore({required String title, String notes = ''});
+
+  /// Moves a Chore to the top of column [to] and returns it. Throws
+  /// [ChorebanApiException] if the server rejects the move (for example, the
+  /// Chore no longer exists).
+  Future<Chore> moveChore(int id, {required ChoreColumn to});
 }
 
 /// The server answered with an error, such as a validation failure.

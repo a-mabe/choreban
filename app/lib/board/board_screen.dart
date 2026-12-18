@@ -55,6 +55,22 @@ class _BoardScreenState extends State<BoardScreen> {
     if (created != null) await _load();
   }
 
+  Future<void> _moveChore(Chore chore, ChoreColumn to) async {
+    String? error;
+    try {
+      await widget.api.moveChore(chore.id, to: to);
+    } on ChorebanApiException catch (e) {
+      error = e.message;
+    } on HouseholdUnreachable {
+      error = "Can't reach the Household.";
+    }
+    if (error != null && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final board = _board;
@@ -87,7 +103,7 @@ class _BoardScreenState extends State<BoardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final column in board.columns)
-                    Expanded(child: _ColumnView(column)),
+                    Expanded(child: _ColumnView(column, onMove: _moveChore)),
                 ],
               ),
             ),
@@ -96,9 +112,10 @@ class _BoardScreenState extends State<BoardScreen> {
 }
 
 class _ColumnView extends StatelessWidget {
-  const _ColumnView(this.column);
+  const _ColumnView(this.column, {required this.onMove});
 
   final BoardColumn column;
+  final void Function(Chore chore, ChoreColumn to) onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -114,27 +131,69 @@ class _ColumnView extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        for (final chore in column.chores) _ChoreCard(chore),
+        for (final chore in column.chores)
+          _ChoreCard(chore, onMove: (to) => onMove(chore, to)),
       ],
     );
   }
 }
 
 class _ChoreCard extends StatelessWidget {
-  const _ChoreCard(this.chore);
+  const _ChoreCard(this.chore, {required this.onMove});
 
   final Chore chore;
+  final void Function(ChoreColumn to) onMove;
 
   @override
   Widget build(BuildContext context) {
+    final quickMove = _QuickMove.from(chore.column);
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Text(chore.title),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(chore.title),
+              ),
+            ),
+            if (quickMove != null)
+              IconButton(
+                icon: Icon(quickMove.icon),
+                tooltip: '${quickMove.label}: ${chore.title}',
+                onPressed: () => onMove(quickMove.to),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// The quick move from a column to the next one, without dragging. Done is
+/// the last column, so it has none.
+class _QuickMove {
+  const _QuickMove(this.label, this.icon, this.to);
+
+  final String label;
+  final IconData icon;
+  final ChoreColumn to;
+
+  static _QuickMove? from(ChoreColumn column) => switch (column) {
+    ChoreColumn.todo => const _QuickMove(
+      'Start',
+      Icons.play_arrow,
+      ChoreColumn.doing,
+    ),
+    ChoreColumn.doing => const _QuickMove(
+      'Mark done',
+      Icons.check,
+      ChoreColumn.done,
+    ),
+    ChoreColumn.done => null,
+  };
 }
 
 class _Unreachable extends StatelessWidget {
