@@ -28,8 +28,12 @@ abstract interface class ChorebanApi {
 
   /// Adds a Chore at the top of To do and returns it. Throws
   /// [ChorebanApiException] if the server rejects it (for example, an empty
-  /// title).
-  Future<Chore> createChore({required String title, String notes = ''});
+  /// title, or an [assigneeId] that isn't a Member).
+  Future<Chore> createChore({
+    required String title,
+    String notes = '',
+    int? assigneeId,
+  });
 
   /// Moves a Chore to the top of column [to] and returns it. Throws
   /// [ChorebanApiException] if the server rejects the move (for example, the

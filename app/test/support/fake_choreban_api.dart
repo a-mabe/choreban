@@ -51,7 +51,24 @@ class FakeChorebanApi implements ChorebanApi {
     _ensureReachable();
     final i = _members.indexWhere((m) => m.id == id);
     if (i < 0) throw const ChorebanApiException(404, 'no such Member');
-    return _members[i] = Member(id: id, name: _validName(name));
+    final renamed = _members[i] = Member(id: id, name: _validName(name));
+    // Chores show their Assignee's current name, as the server does.
+    for (final chores in _chores.values) {
+      for (var j = 0; j < chores.length; j++) {
+        final c = chores[j];
+        if (c.assignee?.id != id) continue;
+        chores[j] = Chore(
+          id: c.id,
+          title: c.title,
+          notes: c.notes,
+          column: c.column,
+          createdAt: c.createdAt,
+          movedIntoDoneAt: c.movedIntoDoneAt,
+          assignee: renamed,
+        );
+      }
+    }
+    return renamed;
   }
 
   int _nextMemberId = 1;
@@ -67,10 +84,24 @@ class FakeChorebanApi implements ChorebanApi {
 
   int _nextId = 1;
 
+  /// The Member [id] as an Assignee, or the server's 400 if there's no such
+  /// Member.
+  Member _assignable(int id) => _members.firstWhere(
+    (m) => m.id == id,
+    orElse: () => throw const ChorebanApiException(
+      400,
+      "There's no such Member to assign.",
+    ),
+  );
+
   /// Adds a Chore at the top of To do, rejecting a blank title with the
   /// same error the server gives.
   @override
-  Future<Chore> createChore({required String title, String notes = ''}) async {
+  Future<Chore> createChore({
+    required String title,
+    String notes = '',
+    int? assigneeId,
+  }) async {
     _ensureReachable();
     final trimmed = title.trim();
     if (trimmed.isEmpty) {
@@ -82,6 +113,7 @@ class FakeChorebanApi implements ChorebanApi {
       notes: notes,
       column: ChoreColumn.todo,
       createdAt: DateTime.now().toUtc(),
+      assignee: assigneeId == null ? null : _assignable(assigneeId),
     );
     _chores[ChoreColumn.todo]!.insert(0, chore);
     return chore;
@@ -108,6 +140,7 @@ class FakeChorebanApi implements ChorebanApi {
           : old.column == ChoreColumn.done
           ? old.movedIntoDoneAt
           : DateTime.now().toUtc(),
+      assignee: old.assignee,
     );
     _chores[to]!.insert(0, moved);
     return moved;
@@ -130,6 +163,10 @@ class FakeChorebanApi implements ChorebanApi {
     if (title != null && title.isEmpty) {
       throw const ChorebanApiException(400, 'A Chore needs a title.');
     }
+    final assignee = switch (edit.assignee?.value) {
+      final int id => _assignable(id),
+      _ => null,
+    };
     for (final chores in _chores.values) {
       final i = chores.indexWhere((c) => c.id == id);
       if (i < 0) continue;
@@ -141,6 +178,7 @@ class FakeChorebanApi implements ChorebanApi {
         column: old.column,
         createdAt: old.createdAt,
         movedIntoDoneAt: old.movedIntoDoneAt,
+        assignee: edit.assignee == null ? old.assignee : assignee,
       );
     }
     throw const ChorebanApiException(404, "There's no such Chore.");

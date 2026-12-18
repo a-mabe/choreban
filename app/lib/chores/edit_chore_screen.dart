@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import 'assignee_picker.dart';
 import 'delete_chore_button.dart';
 
-/// The Chore editor: change any Chore's title or notes. Saving sends only
+/// The Chore editor: change any Chore's title, notes or Assignee. Saving sends only
 /// the fields the Member changed, so it doesn't overwrite another Member's
 /// change to a different field. Also hosts Delete.
 ///
@@ -23,6 +24,7 @@ class EditChoreScreen extends StatefulWidget {
 class _EditChoreScreenState extends State<EditChoreScreen> {
   late final _title = TextEditingController(text: widget.chore.title);
   late final _notes = TextEditingController(text: widget.chore.notes);
+  late int? _assigneeId = widget.chore.assignee?.id;
   bool _saving = false;
   String? _error;
 
@@ -37,6 +39,11 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
   ChoreEdit get _changes => ChoreEdit(
     title: _title.text == widget.chore.title ? null : _title.text,
     notes: _notes.text == widget.chore.notes ? null : _notes.text,
+    assignee: _assigneeId == widget.chore.assignee?.id
+        ? null
+        : _assigneeId == null
+        ? const FieldUpdate.clear()
+        : FieldUpdate.set(_assigneeId!),
   );
 
   Future<void> _save() async {
@@ -97,6 +104,12 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
             maxLines: null,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Notes'),
+          ),
+          const SizedBox(height: 16),
+          AssigneePicker(
+            api: widget.api,
+            initial: widget.chore.assignee,
+            onChanged: (id) => _assigneeId = id,
           ),
           if (_error case final error?) ...[
             const SizedBox(height: 16),

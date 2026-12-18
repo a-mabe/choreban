@@ -54,6 +54,7 @@ class Chore {
     required this.column,
     required this.createdAt,
     this.movedIntoDoneAt,
+    this.assignee,
   });
 
   factory Chore.fromJson(Map<String, dynamic> json) => Chore(
@@ -64,6 +65,10 @@ class Chore {
     createdAt: DateTime.parse(json['createdAt'] as String),
     movedIntoDoneAt: switch (json['movedIntoDoneAt']) {
       final String at => DateTime.parse(at),
+      _ => null,
+    },
+    assignee: switch (json['assignee']) {
+      final Map<String, dynamic> m => Member.fromJson(m),
       _ => null,
     },
   );
@@ -78,6 +83,9 @@ class Chore {
 
   /// When the Chore last moved into Done; null while it is outside Done.
   final DateTime? movedIntoDoneAt;
+
+  /// The Member the Chore is assigned to, with their current name, or null.
+  final Member? assignee;
 }
 
 /// A person who belongs to the Household. All Members are equals.
