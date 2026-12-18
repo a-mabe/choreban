@@ -54,6 +54,7 @@ func New(opts Options) (*Server, error) {
 	s := &Server{clock: opts.Clock, location: opts.Location, mux: http.NewServeMux(), db: db}
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/board", s.handleBoard)
+	s.mux.HandleFunc("POST /api/chores", s.handleCreateChore)
 	s.mux.HandleFunc("/api", s.handleAPINotFound)
 	s.mux.HandleFunc("/api/", s.handleAPINotFound)
 	s.mux.Handle("/", web)
