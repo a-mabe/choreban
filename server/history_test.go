@@ -159,7 +159,7 @@ func TestDeletedHistoryChoreLeavesTheHistory(t *testing.T) {
 func TestHistoryMatchesFixture(t *testing.T) {
 	s := newTestServer(t)
 	hoover := s.createChore(map[string]any{"title": "Hoover the stairs"})
-	bins := s.createChore(map[string]any{"title": "Take out the bins", "notes": "Blue bin goes out on Tuesdays."})
+	bins := s.createChore(map[string]any{"title": "Take out the bins", "notes": "Blue bin goes out on Tuesdays.", "assigneeId": s.addMember("Sam").ID})
 	s.move(hoover.ID, map[string]any{"column": "done"})
 	s.move(bins.ID, map[string]any{"column": "done"})
 	s.Clock.Advance(historyAge)

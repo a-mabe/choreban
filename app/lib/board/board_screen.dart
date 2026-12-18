@@ -52,12 +52,15 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
-  void _openMembers() {
-    Navigator.of(context).push(
+  /// Opens the Members screen, then reloads the Board so renamed Members
+  /// show on their Chores.
+  Future<void> _openMembers() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => MembersScreen(api: widget.api),
       ),
     );
+    await _load();
   }
 
   void _openHistory() {
@@ -335,6 +338,8 @@ class _ChoreCard extends StatelessWidget {
                       Text(chore.title),
                       if (chore.dueDate case final due?)
                         _DueDateLine(due, overdue: chore.overdue),
+                      if (chore.assignee case final assignee?)
+                        _AssigneeName(assignee),
                     ],
                   ),
                 ),
@@ -382,6 +387,30 @@ class _DueDateLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The Assignee's name on a Chore card.
+class _AssigneeName extends StatelessWidget {
+  const _AssigneeName(this.assignee);
+
+  final Member assignee;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Row(
+      children: [
+        Icon(Icons.person, size: 16, color: Theme.of(context).hintColor),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            assignee.name,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The quick move from a column to the next one, without dragging. Done is

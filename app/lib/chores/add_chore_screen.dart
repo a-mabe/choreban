@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import 'assignee_picker.dart';
 
-/// A form to add a Chore with a title and optional notes. Pops with the
+/// A form to add a Chore with a title, optional notes and an optional
+/// Assignee. Pops with the
 /// created [Chore] once the server has saved it.
 class AddChoreScreen extends StatefulWidget {
   const AddChoreScreen({super.key, required this.api});
@@ -16,6 +18,7 @@ class AddChoreScreen extends StatefulWidget {
 class _AddChoreScreenState extends State<AddChoreScreen> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
+  int? _assigneeId;
   bool _saving = false;
   String? _error;
 
@@ -37,6 +40,7 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
       chore = await widget.api.createChore(
         title: _title.text,
         notes: _notes.text,
+        assigneeId: _assigneeId,
       );
     } on ChorebanApiException catch (e) {
       error = e.message;
@@ -75,6 +79,8 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Notes'),
           ),
+          const SizedBox(height: 16),
+          AssigneePicker(api: widget.api, onChanged: (id) => _assigneeId = id),
           if (_error case final error?) ...[
             const SizedBox(height: 16),
             Text(

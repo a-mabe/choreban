@@ -44,7 +44,10 @@ void main() {
   ) async {
     final api = FakeChorebanApi(today: DateTime(2026, 3, 10));
     final chore = await api.createChore(title: 'Pay the electric bill');
-    await api.editChore(chore.id, ChoreEdit(dueDate: DateTime(2026, 3, 14)));
+    await api.editChore(
+      chore.id,
+      ChoreEdit(dueDate: FieldUpdate.set(DateTime(2026, 3, 14))),
+    );
     await pumpNativeApp(tester, api: api);
 
     await openChore(tester, 'Pay the electric bill');
@@ -61,7 +64,10 @@ void main() {
   ) async {
     final api = FakeChorebanApi(today: DateTime(2026, 3, 10));
     final chore = await api.createChore(title: 'Pay the electric bill');
-    await api.editChore(chore.id, ChoreEdit(dueDate: DateTime(2026, 3, 14)));
+    await api.editChore(
+      chore.id,
+      ChoreEdit(dueDate: FieldUpdate.set(DateTime(2026, 3, 14))),
+    );
     await pumpNativeApp(tester, api: api);
 
     await openChore(tester, 'Pay the electric bill');
@@ -78,7 +84,10 @@ void main() {
   ) async {
     final api = FakeChorebanApi(today: DateTime(2026, 3, 10));
     final chore = await api.createChore(title: 'Pay the electric bill');
-    await api.editChore(chore.id, ChoreEdit(dueDate: DateTime(2026, 3, 14)));
+    await api.editChore(
+      chore.id,
+      ChoreEdit(dueDate: FieldUpdate.set(DateTime(2026, 3, 14))),
+    );
     await pumpNativeApp(tester, api: api);
 
     await openChore(tester, 'Pay the electric bill');

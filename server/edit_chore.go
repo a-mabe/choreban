@@ -33,6 +33,7 @@ var choreEdits = []choreEdit{
 	{field: "title", column: "title", value: editTitle},
 	{field: "notes", column: "notes", value: editNotes},
 	{field: "dueDate", column: "due_date", value: editDueDate},
+	{field: "assigneeId", column: "assignee_id", value: editAssignee},
 }
 
 func editTitle(_ *sql.Tx, raw json.RawMessage) (any, error) {

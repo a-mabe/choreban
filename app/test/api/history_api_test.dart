@@ -31,6 +31,8 @@ void main() {
     expect(bins.notes, 'Blue bin goes out on Tuesdays.');
     expect(bins.column, ChoreColumn.done);
     expect(bins.movedIntoDoneAt, DateTime.utc(2026, 3, 3, 18, 30));
+    expect(bins.assignee?.name, 'Sam');
+    expect(history.last.assignee, isNull);
   });
 
   test('getHistory parses the empty history fixture', () async {

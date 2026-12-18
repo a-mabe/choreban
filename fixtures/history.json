@@ -8,7 +8,8 @@
       "createdAt": "2026-03-01T09:00:00Z",
       "movedIntoDoneAt": "2026-03-03T18:30:00Z",
       "dueDate": null,
-      "overdue": false
+      "overdue": false,
+      "assignee": { "id": 2, "name": "Sam" }
     },
     {
       "id": 2,
@@ -18,7 +19,8 @@
       "createdAt": "2026-02-26T08:00:00Z",
       "movedIntoDoneAt": "2026-03-02T10:15:00Z",
       "dueDate": null,
-      "overdue": false
+      "overdue": false,
+      "assignee": null
     }
   ]
 }
