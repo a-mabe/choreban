@@ -54,6 +54,8 @@ class Chore {
     required this.column,
     required this.createdAt,
     this.movedIntoDoneAt,
+    this.dueDate,
+    this.overdue = false,
   });
 
   factory Chore.fromJson(Map<String, dynamic> json) => Chore(
@@ -66,6 +68,11 @@ class Chore {
       final String at => DateTime.parse(at),
       _ => null,
     },
+    dueDate: switch (json['dueDate']) {
+      final String day => parseDueDate(day),
+      _ => null,
+    },
+    overdue: json['overdue'] as bool,
   );
 
   final int id;
@@ -78,7 +85,27 @@ class Chore {
 
   /// When the Chore last moved into Done; null while it is outside Done.
   final DateTime? movedIntoDoneAt;
+
+  /// The day the Chore should be finished by (a day only: midnight, local
+  /// time), or null if it has none.
+  final DateTime? dueDate;
+
+  /// Whether the Chore is Overdue, as the server worked it out in the
+  /// Household timezone. Never true in Done.
+  final bool overdue;
 }
+
+/// Reads a Due date as the API writes it, `YYYY-MM-DD`.
+DateTime parseDueDate(String day) {
+  final [y, m, d] = day.split('-').map(int.parse).toList();
+  return DateTime(y, m, d);
+}
+
+/// Writes a Due date the way the API takes it, `YYYY-MM-DD`.
+String formatDueDate(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
 
 /// A person who belongs to the Household. All Members are equals.
 class Member {

@@ -16,6 +16,9 @@ type chore struct {
 	CreatedAt string `json:"createdAt"`
 	// MovedIntoDoneAt is "" when the API sends null.
 	MovedIntoDoneAt string `json:"movedIntoDoneAt"`
+	// DueDate is "" when the API sends null.
+	DueDate string `json:"dueDate"`
+	Overdue bool   `json:"overdue"`
 }
 
 func (s *testServer) createChore(body map[string]any) chore {

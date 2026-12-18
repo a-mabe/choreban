@@ -101,6 +101,7 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not move the Chore")
 		return
 	}
+	c.markOverdue(s.today())
 	writeJSON(w, http.StatusOK, c)
 }
 
