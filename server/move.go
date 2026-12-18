@@ -12,6 +12,9 @@ import (
 
 type moveChoreRequest struct {
 	Column string `json:"column"`
+	// Position is the zero-based drop index in the target column, counted
+	// without the moved Chore. Leaving it out means the top.
+	Position *int `json:"position"`
 }
 
 // handleMoveChore moves a Chore to the top of a column, which may be the
@@ -33,6 +36,9 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	targetIndex := 0 // the top of the column
+	if req.Position != nil {
+		targetIndex = *req.Position
+	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -52,6 +58,13 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not move the Chore")
+		return
+	}
+	if ok, err := dropIndexInRange(tx, id, target, targetIndex); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not move the Chore")
+		return
+	} else if !ok {
+		writeError(w, http.StatusBadRequest, "That position is outside the column.")
 		return
 	}
 	// Take the Chore out of its column, then make room at the target. For a
@@ -83,4 +96,16 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, c)
+}
+
+// dropIndexInRange reports whether index is a place the Chore can be dropped
+// in column: from 0 (the top) to just past the last of the column's other
+// Chores (the bottom).
+func dropIndexInRange(tx *sql.Tx, id int64, column string, index int) (bool, error) {
+	if index < 0 {
+		return false, nil
+	}
+	var others int
+	err := tx.QueryRow(`SELECT COUNT(*) FROM chores WHERE "column" = ? AND id != ?`, column, id).Scan(&others)
+	return index <= others, err
 }
