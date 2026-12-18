@@ -1,0 +1,7 @@
+{
+  "columns": [
+    { "column": "todo", "chores": [] },
+    { "column": "doing", "chores": [] },
+    { "column": "done", "chores": [] }
+  ]
+}
