@@ -12,13 +12,14 @@ import (
 
 type moveChoreRequest struct {
 	Column string `json:"column"`
-	// Position is the zero-based drop index in the target column, counted
-	// without the moved Chore. Leaving it out means the top.
+	// Position is the zero-based drop index in the target column as the
+	// Board shows it, counted without the moved Chore (and, in Done, without
+	// History Chores). Leaving it out means the top.
 	Position *int `json:"position"`
 }
 
-// handleMoveChore moves a Chore to the top of a column, which may be the
-// column it is already in.
+// handleMoveChore moves a Chore to a place in a column (the top unless a
+// position is given), which may be the column it is already in.
 func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
@@ -66,20 +67,22 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "That Chore is in the History. Restore it to put it back on the Board.")
 		return
 	}
-	if ok, err := dropIndexInRange(tx, id, target, targetIndex); err != nil {
+	// Take the Chore out of its column, then make room at the target. For a
+	// move within one column the target index is in the list without it.
+	if err := closeGapAt(tx, from, position); err != nil {
 		writeError(w, http.StatusInternalServerError, "could not move the Chore")
 		return
-	} else if !ok {
+	}
+	targetPosition, ok, err := s.storedPositionForDrop(tx, id, target, targetIndex)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not move the Chore")
+		return
+	}
+	if !ok {
 		writeError(w, http.StatusBadRequest, "That position is outside the column.")
 		return
 	}
-	// Take the Chore out of its column, then make room at the target. For a
-	// move within one column the target index is in the list without it.
-	err = closeGapAt(tx, from, position)
-	if err == nil {
-		err = makeRoomAt(tx, target, targetIndex)
-	}
-	if err != nil {
+	if err := makeRoomAt(tx, target, targetPosition); err != nil {
 		writeError(w, http.StatusInternalServerError, "could not move the Chore")
 		return
 	}
@@ -92,7 +95,7 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 		movedIntoDoneAt = sql.NullString{String: s.clock.Now().UTC().Format(time.RFC3339), Valid: true}
 	}
 	row := tx.QueryRow(`UPDATE chores SET "column" = ?, position = ?, moved_into_done_at = ? WHERE id = ? RETURNING `+choreColumns,
-		target, targetIndex, movedIntoDoneAt, id)
+		target, targetPosition, movedIntoDoneAt, id)
 	c, err := scanChore(row)
 	if err == nil {
 		err = tx.Commit()
@@ -104,14 +107,40 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, c)
 }
 
-// dropIndexInRange reports whether index is a place the Chore can be dropped
-// in column: from 0 (the top) to just past the last of the column's other
-// Chores (the bottom).
-func dropIndexInRange(tx *sql.Tx, id int64, column string, index int) (bool, error) {
+// storedPositionForDrop turns a drop index on the Board into a stored
+// position in column. The index counts the column's other Chores on the
+// Board, from 0 (the top) to just past the last of them (the bottom); History
+// Chores keep their stored places in Done but are not counted. ok is false
+// when the index is outside that range. Call it after the Chore has left its
+// old place, so the other Chores' positions are dense.
+func (s *Server) storedPositionForDrop(tx *sql.Tx, id int64, column string, index int) (position int, ok bool, err error) {
 	if index < 0 {
-		return false, nil
+		return 0, false, nil
 	}
-	var others int
-	err := tx.QueryRow(`SELECT COUNT(*) FROM chores WHERE "column" = ? AND id != ?`, column, id).Scan(&others)
-	return index <= others, err
+	rows, err := tx.Query(`SELECT position FROM chores WHERE "column" = ? AND id != ? AND NOT `+inHistory+` ORDER BY position`,
+		column, id, s.historyCutoff())
+	if err != nil {
+		return 0, false, err
+	}
+	defer rows.Close()
+	var onBoard []int
+	for rows.Next() {
+		var p int
+		if err := rows.Scan(&p); err != nil {
+			return 0, false, err
+		}
+		onBoard = append(onBoard, p)
+	}
+	if err := rows.Err(); err != nil {
+		return 0, false, err
+	}
+	switch {
+	case index < len(onBoard):
+		return onBoard[index], true, nil // just above the Chore now at index
+	case index == len(onBoard) && index > 0:
+		return onBoard[index-1] + 1, true, nil // just below the last one
+	case index == 0:
+		return 0, true, nil // an empty column on the Board
+	}
+	return 0, false, nil
 }
