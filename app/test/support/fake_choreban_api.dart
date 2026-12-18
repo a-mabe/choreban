@@ -87,6 +87,41 @@ class FakeChorebanApi implements ChorebanApi {
     return chore;
   }
 
+  /// Moves a Chore to the top of [to], keeping moved-into-Done-at the way
+  /// the server does. An unknown id fails like the server's 404.
+  @override
+  Future<Chore> moveChore(int id, {required ChoreColumn to}) async {
+    _ensureReachable();
+    final old = _find(id);
+    if (old == null) {
+      throw const ChorebanApiException(404, "There's no such Chore.");
+    }
+    _chores[old.column]!.remove(old);
+    final moved = Chore(
+      id: old.id,
+      title: old.title,
+      notes: old.notes,
+      column: to,
+      createdAt: old.createdAt,
+      movedIntoDoneAt: to != ChoreColumn.done
+          ? null
+          : old.column == ChoreColumn.done
+          ? old.movedIntoDoneAt
+          : DateTime.now().toUtc(),
+    );
+    _chores[to]!.insert(0, moved);
+    return moved;
+  }
+
+  Chore? _find(int id) {
+    for (final chores in _chores.values) {
+      for (final c in chores) {
+        if (c.id == id) return c;
+      }
+    }
+    return null;
+  }
+
   /// Deletes a Chore from whichever column holds it, with the server's 404
   /// if there is none.
   @override

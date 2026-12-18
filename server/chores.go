@@ -15,16 +15,22 @@ type choreResponse struct {
 	Notes     string `json:"notes"` // empty when the Chore has no notes
 	Column    string `json:"column"`
 	CreatedAt string `json:"createdAt"` // RFC 3339 UTC
+	// MovedIntoDoneAt is when the Chore last moved into Done (RFC 3339 UTC),
+	// or null while it is outside Done.
+	MovedIntoDoneAt *string `json:"movedIntoDoneAt"`
 }
 
 // choreColumns are the columns of the chores table that scanChore reads, in order.
-const choreColumns = `id, title, notes, "column", created_at`
+const choreColumns = `id, title, notes, "column", created_at, moved_into_done_at`
 
 func scanChore(row interface{ Scan(...any) error }) (choreResponse, error) {
 	var c choreResponse
-	var notes sql.NullString
-	err := row.Scan(&c.ID, &c.Title, &notes, &c.Column, &c.CreatedAt)
+	var notes, movedIntoDoneAt sql.NullString
+	err := row.Scan(&c.ID, &c.Title, &notes, &c.Column, &c.CreatedAt, &movedIntoDoneAt)
 	c.Notes = notes.String
+	if movedIntoDoneAt.Valid {
+		c.MovedIntoDoneAt = &movedIntoDoneAt.String
+	}
 	return c, err
 }
 

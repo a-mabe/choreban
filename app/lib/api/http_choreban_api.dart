@@ -65,6 +65,13 @@ class HttpChorebanApi implements ChorebanApi {
       );
 
   @override
+  Future<Chore> moveChore(int id, {required ChoreColumn to}) async =>
+      Chore.fromJson(
+        await _send('POST', '/api/chores/$id/move', body: {'column': to.name})
+            as Map<String, dynamic>,
+      );
+
+  @override
   Future<void> deleteChore(int id) => _send('DELETE', '/api/chores/$id');
 
   /// Sends a request to [path], with [body] as JSON if given, and decodes the

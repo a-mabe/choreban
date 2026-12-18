@@ -15,8 +15,11 @@ const fixturesDir = "../fixtures"
 
 // assertMatchesFixture checks that a response body has the same shape as a
 // fixture: the same object keys, the same JSON types, and array elements
-// shaped like the fixture array's first element (an empty fixture array only
-// matches an empty array). Values themselves (ids, names, times) may differ.
+// shaped like the fixture array's element at the same index, or its last
+// element past the fixture's end (an empty fixture array only matches an
+// empty array). So the Board's columns are each checked against their own
+// column, and a list of Chores against its fixture's example Chores. Values
+// themselves (ids, names, times) may differ; a fixture null only matches null.
 func assertMatchesFixture(t *testing.T, res response, fixture string) {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(fixturesDir, fixture))
@@ -63,7 +66,7 @@ func sameShape(path string, want, got any) error {
 			return nil
 		}
 		for i, v := range g {
-			if err := sameShape(fmt.Sprintf("%s[%d]", path, i), w[0], v); err != nil {
+			if err := sameShape(fmt.Sprintf("%s[%d]", path, i), w[min(i, len(w)-1)], v); err != nil {
 				return err
 			}
 		}

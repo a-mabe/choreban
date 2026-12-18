@@ -8,18 +8,32 @@
           "title": "Water the plants",
           "notes": "",
           "column": "todo",
-          "createdAt": "2026-03-10T16:05:00Z"
+          "createdAt": "2026-03-10T16:05:00Z",
+          "movedIntoDoneAt": null
         },
         {
           "id": 7,
           "title": "Take out the bins",
           "notes": "Blue bin goes out on Tuesdays.",
           "column": "todo",
-          "createdAt": "2026-03-10T16:00:00Z"
+          "createdAt": "2026-03-10T16:00:00Z",
+          "movedIntoDoneAt": null
         }
       ]
     },
     { "column": "doing", "chores": [] },
-    { "column": "done", "chores": [] }
+    {
+      "column": "done",
+      "chores": [
+        {
+          "id": 6,
+          "title": "Hoover the stairs",
+          "notes": "",
+          "column": "done",
+          "createdAt": "2026-03-09T18:00:00Z",
+          "movedIntoDoneAt": "2026-03-10T15:30:00Z"
+        }
+      ]
+    }
   ]
 }

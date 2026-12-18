@@ -14,6 +14,8 @@ type chore struct {
 	Notes     string `json:"notes"`
 	Column    string `json:"column"`
 	CreatedAt string `json:"createdAt"`
+	// MovedIntoDoneAt is "" when the API sends null.
+	MovedIntoDoneAt string `json:"movedIntoDoneAt"`
 }
 
 func (s *testServer) createChore(body map[string]any) chore {
@@ -154,6 +156,8 @@ func TestCreatedChoreMatchesFixture(t *testing.T) {
 
 func TestBoardWithChoresMatchesFixture(t *testing.T) {
 	s := newTestServer(t)
+	hoover := s.createChore(map[string]any{"title": "Hoover the stairs"})
+	s.do(http.MethodPost, fmt.Sprintf("/api/chores/%d/move", hoover.ID), map[string]any{"column": "done"})
 	s.createChore(map[string]any{"title": "Take out the bins", "notes": "Blue bin"})
 	s.createChore(map[string]any{"title": "Water the plants"})
 
