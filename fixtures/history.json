@@ -1,0 +1,20 @@
+{
+  "chores": [
+    {
+      "id": 4,
+      "title": "Take out the bins",
+      "notes": "Blue bin goes out on Tuesdays.",
+      "column": "done",
+      "createdAt": "2026-03-01T09:00:00Z",
+      "movedIntoDoneAt": "2026-03-03T18:30:00Z"
+    },
+    {
+      "id": 2,
+      "title": "Hoover the stairs",
+      "notes": "",
+      "column": "done",
+      "createdAt": "2026-02-26T08:00:00Z",
+      "movedIntoDoneAt": "2026-03-02T10:15:00Z"
+    }
+  ]
+}

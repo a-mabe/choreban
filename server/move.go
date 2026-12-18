@@ -44,14 +44,20 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	var from string
 	var position int
 	var movedIntoDoneAt sql.NullString
-	err = tx.QueryRow(`SELECT "column", position, moved_into_done_at FROM chores WHERE id = ?`, id).
-		Scan(&from, &position, &movedIntoDoneAt)
+	var historyChore sql.NullBool
+	err = tx.QueryRow(`SELECT "column", position, moved_into_done_at, `+inHistory+` FROM chores WHERE id = ?`, s.historyCutoff(), id).
+		Scan(&from, &position, &movedIntoDoneAt, &historyChore)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not move the Chore")
+		return
+	}
+	// A History Chore is not on the Board; restoring it is the way back.
+	if historyChore.Bool {
+		writeError(w, http.StatusConflict, "That Chore is in the History. Restore it to put it back on the Board.")
 		return
 	}
 	// Take the Chore out of its column, then make room at the target. For a
