@@ -137,3 +137,34 @@ func TestRestoredChoreMatchesFixture(t *testing.T) {
 
 	assertMatchesFixture(t, s.restore(bins.ID), "chore.json")
 }
+
+func TestDropPositionsInDoneStayExactAfterARestore(t *testing.T) {
+	s := newTestServer(t)
+	dishes := s.createChore(map[string]any{"title": "Dishes"})
+	s.finish(dishes.ID) // Dishes is in the History, at the top of Done's order
+	// Below Dishes in Done's stored order.
+	bins := s.createChore(map[string]any{"title": "Bins"})
+	s.moveTo(bins.ID, "done", 1)
+	mop := s.createChore(map[string]any{"title": "Mop"})
+	s.moveTo(mop.ID, "done", 2)
+	s.restore(dishes.ID)
+	plants := s.createChore(map[string]any{"title": "Plants"})
+
+	s.moveTo(plants.ID, "done", 1)
+
+	if got, want := s.board().titles("done"), []string{"Bins", "Plants", "Mop"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("Done = %v, want %v", got, want)
+	}
+}
+
+func TestARestoredChoreKeepsItsDueDateAndCanBeOverdue(t *testing.T) {
+	s := newTestServer(t)
+	bill := s.createChore(map[string]any{"title": "Pay the electric bill", "dueDate": "2026-03-12"})
+	s.finish(bill.ID)
+
+	restored := decode[chore](t, s.restore(bill.ID))
+
+	if restored.DueDate != "2026-03-12" || !restored.Overdue {
+		t.Errorf("restored dueDate %q, overdue %v; want 2026-03-12, Overdue", restored.DueDate, restored.Overdue)
+	}
+}

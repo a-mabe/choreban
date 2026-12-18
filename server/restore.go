@@ -58,5 +58,6 @@ func (s *Server) handleRestoreChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not restore the Chore")
 		return
 	}
+	c.markOverdue(s.today())
 	writeJSON(w, http.StatusOK, c)
 }
