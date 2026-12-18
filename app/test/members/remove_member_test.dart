@@ -59,7 +59,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Only the Done card still names Sam.
+    // Only the Chore in Done still names Sam.
     expect(find.text('Bins'), findsOneWidget);
     expect(find.text('Sam'), findsOneWidget);
     final mopCard = find.ancestor(

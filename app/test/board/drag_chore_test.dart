@@ -17,7 +17,7 @@ void main() {
     ];
   }
 
-  /// Long-presses the Chore card showing [title] and drags it to [to].
+  /// Long-presses the Chore titled [title] and drags it to [to].
   Future<void> dragChore(WidgetTester tester, String title, Offset to) async {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text(title)),
@@ -29,8 +29,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// A point in [column], well below its last Chore card.
-  Offset belowTheCardsOf(WidgetTester tester, ChoreColumn column) {
+  /// A point in [column], well below its last Chore.
+  Offset belowTheChoresIn(WidgetTester tester, ChoreColumn column) {
     final header = tester.getCenter(find.text(column.label));
     return Offset(header.dx, tester.getSize(find.byType(Scaffold)).height - 40);
   }
@@ -47,7 +47,7 @@ void main() {
     }
   }
 
-  testWidgets('dropping a Chore on a card in another column puts it there', (
+  testWidgets('dropping a Chore on a Chore in another column puts it there', (
     tester,
   ) async {
     final api = FakeChorebanApi();
@@ -69,57 +69,72 @@ void main() {
     );
   });
 
-  testWidgets('dropping a Chore below the cards puts it at the bottom', (
-    tester,
-  ) async {
-    final api = FakeChorebanApi();
-    await seed(api, ChoreColumn.doing, ['Dishes', 'Hoover']);
-    await seed(api, ChoreColumn.done, ['Bins']);
-    await pumpNativeApp(tester, api: api);
+  testWidgets(
+    'dropping a Chore below a column\'s Chores puts it at the bottom',
+    (tester) async {
+      final api = FakeChorebanApi();
+      await seed(api, ChoreColumn.doing, ['Dishes', 'Hoover']);
+      await seed(api, ChoreColumn.done, ['Bins']);
+      await pumpNativeApp(tester, api: api);
 
-    await dragChore(tester, 'Bins', belowTheCardsOf(tester, ChoreColumn.doing));
+      await dragChore(
+        tester,
+        'Bins',
+        belowTheChoresIn(tester, ChoreColumn.doing),
+      );
 
-    expect(await titlesIn(api, ChoreColumn.doing), [
-      'Dishes',
-      'Hoover',
-      'Bins',
-    ]);
-    expect(await titlesIn(api, ChoreColumn.done), isEmpty);
-  });
+      expect(await titlesIn(api, ChoreColumn.doing), [
+        'Dishes',
+        'Hoover',
+        'Bins',
+      ]);
+      expect(await titlesIn(api, ChoreColumn.done), isEmpty);
+    },
+  );
 
   testWidgets('a Chore can be dropped into an empty column', (tester) async {
     final api = FakeChorebanApi();
     await seed(api, ChoreColumn.doing, ['Bins']);
     await pumpNativeApp(tester, api: api);
 
-    await dragChore(tester, 'Bins', belowTheCardsOf(tester, ChoreColumn.todo));
+    await dragChore(tester, 'Bins', belowTheChoresIn(tester, ChoreColumn.todo));
 
     expect(await titlesIn(api, ChoreColumn.todo), ['Bins']);
   });
 
-  testWidgets('dragging a Chore down its column puts it below the drop card', (
-    tester,
-  ) async {
-    final api = FakeChorebanApi();
-    await seed(api, ChoreColumn.todo, ['Bins', 'Dishes', 'Hoover']);
-    await pumpNativeApp(tester, api: api);
+  testWidgets(
+    'dragging a Chore down its column puts it below the Chore it is dropped on',
+    (tester) async {
+      final api = FakeChorebanApi();
+      await seed(api, ChoreColumn.todo, ['Bins', 'Dishes', 'Hoover']);
+      await pumpNativeApp(tester, api: api);
 
-    await dragChore(tester, 'Bins', tester.getCenter(find.text('Dishes')));
+      await dragChore(tester, 'Bins', tester.getCenter(find.text('Dishes')));
 
-    expect(await titlesIn(api, ChoreColumn.todo), ['Dishes', 'Bins', 'Hoover']);
-  });
+      expect(await titlesIn(api, ChoreColumn.todo), [
+        'Dishes',
+        'Bins',
+        'Hoover',
+      ]);
+    },
+  );
 
-  testWidgets('dragging a Chore up its column puts it above the drop card', (
-    tester,
-  ) async {
-    final api = FakeChorebanApi();
-    await seed(api, ChoreColumn.todo, ['Bins', 'Dishes', 'Hoover']);
-    await pumpNativeApp(tester, api: api);
+  testWidgets(
+    'dragging a Chore up its column puts it above the Chore it is dropped on',
+    (tester) async {
+      final api = FakeChorebanApi();
+      await seed(api, ChoreColumn.todo, ['Bins', 'Dishes', 'Hoover']);
+      await pumpNativeApp(tester, api: api);
 
-    await dragChore(tester, 'Hoover', tester.getCenter(find.text('Bins')));
+      await dragChore(tester, 'Hoover', tester.getCenter(find.text('Bins')));
 
-    expect(await titlesIn(api, ChoreColumn.todo), ['Hoover', 'Bins', 'Dishes']);
-  });
+      expect(await titlesIn(api, ChoreColumn.todo), [
+        'Hoover',
+        'Bins',
+        'Dishes',
+      ]);
+    },
+  );
 
   testWidgets('reordering within Done skips History Chores and keeps '
       'moved-into-Done-at', (tester) async {
@@ -158,7 +173,11 @@ void main() {
     await seed(api, ChoreColumn.doing, ['Bins', 'Dishes', 'Hoover']);
     await pumpNativeApp(tester, api: api);
 
-    await dragChore(tester, 'Bins', belowTheCardsOf(tester, ChoreColumn.doing));
+    await dragChore(
+      tester,
+      'Bins',
+      belowTheChoresIn(tester, ChoreColumn.doing),
+    );
 
     expect(await titlesIn(api, ChoreColumn.doing), [
       'Dishes',
@@ -186,7 +205,7 @@ void main() {
     expect(find.text('Edit Chore'), findsNothing);
   });
 
-  testWidgets('tapping a card still opens the editor', (tester) async {
+  testWidgets('tapping a Chore still opens the editor', (tester) async {
     final api = FakeChorebanApi();
     await seed(api, ChoreColumn.todo, ['Bins']);
     await pumpNativeApp(tester, api: api);

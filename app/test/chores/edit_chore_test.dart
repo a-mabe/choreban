@@ -78,7 +78,7 @@ void main() {
     await pumpNativeApp(tester, api: api);
 
     await openChore(tester, 'Water the plants');
-    // Meanwhile, a roommate renames the Chore on another device.
+    // Meanwhile, another Member renames the Chore on another device.
     await api.editChore(chore.id, const ChoreEdit(title: 'Water the garden'));
     await tester.enterText(field('Notes'), 'Use the rain water');
     await save(tester);

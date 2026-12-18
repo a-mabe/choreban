@@ -165,7 +165,7 @@ void main() {
 
     await tester.tap(find.text('Take out the bins'));
     await tester.pumpAndSettle();
-    // Meanwhile, a roommate takes the Chore on another device.
+    // Meanwhile, another Member takes the Chore on another device.
     await api.editChore(
       chore.id,
       ChoreEdit(assignee: FieldUpdate.set(alex.id)),

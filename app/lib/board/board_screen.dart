@@ -211,7 +211,7 @@ class _ColumnView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dropping anywhere in the column outside the cards puts the Chore at
+    // Dropping anywhere in the column outside its Chores puts the Chore at
     // the bottom.
     return DragTarget<_DraggedChore>(
       onAcceptWithDetails: (details) => _drop(
@@ -245,7 +245,7 @@ class _ColumnView extends StatelessWidget {
               onMove: (to) => onMove(chore, to),
             ),
           ),
-        // Room below the cards to drop a Chore at the bottom.
+        // Room below the Chores to drop a Chore at the bottom.
         const SizedBox(height: 80),
       ],
     );
@@ -260,12 +260,12 @@ class _DraggedChore {
   final int index;
 }
 
-/// A Chore card that can be picked up with a long press (so a tap still
-/// opens the editor), and that other Chores can be dropped on.
+/// A Chore on the Board that can be picked up with a long press (so a tap
+/// still opens the editor), and that other Chores can be dropped on.
 ///
-/// A Chore dropped on the card takes the card's place: it lands above the
-/// card, or below it when dragged down from higher in the same column. Either
-/// way its new position is the card's index.
+/// A Chore dropped on it takes its place: it lands above it, or below it when
+/// dragged down from higher in the same column. Either way its new position
+/// is this Chore's index.
 class _DraggableChore extends StatelessWidget {
   const _DraggableChore(
     this.dragged, {
