@@ -188,7 +188,9 @@ class _ChoreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quickMove = _QuickMove.from(chore.column);
+    final colors = Theme.of(context).colorScheme;
     return Card(
+      color: chore.overdue ? colors.errorContainer : null,
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -200,7 +202,14 @@ class _ChoreCard extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(chore.title),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(chore.title),
+                      if (chore.dueDate case final due?)
+                        _DueDateLine(due, overdue: chore.overdue),
+                    ],
+                  ),
                 ),
               ),
               if (quickMove != null)
@@ -212,6 +221,37 @@ class _ChoreCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A card's Due date, and "Overdue" once it has passed.
+class _DueDateLine extends StatelessWidget {
+  const _DueDateLine(this.due, {required this.overdue});
+
+  final DateTime due;
+  final bool overdue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: overdue ? theme.colorScheme.onErrorContainer : null,
+    );
+    final date = MaterialLocalizations.of(context).formatMediumDate(due);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 8,
+        children: [
+          Text('Due $date', style: style),
+          if (overdue)
+            Text(
+              'Overdue',
+              style: style?.copyWith(fontWeight: FontWeight.bold),
+            ),
+        ],
       ),
     );
   }
