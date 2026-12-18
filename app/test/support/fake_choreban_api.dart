@@ -88,10 +88,17 @@ class FakeChorebanApi implements ChorebanApi {
   }
 
   /// Moves a Chore to the top of [to], keeping moved-into-Done-at the way
-  /// the server does. An unknown id fails like the server's 404.
+  /// the server does. An unknown id fails like the server's 404, and a
+  /// History Chore like its 409.
   @override
   Future<Chore> moveChore(int id, {required ChoreColumn to}) async {
     _ensureReachable();
+    if (_history.any((c) => c.id == id)) {
+      throw const ChorebanApiException(
+        409,
+        'That Chore is in the History. Restore it to put it back on the Board.',
+      );
+    }
     final old = _find(id);
     if (old == null) {
       throw const ChorebanApiException(404, "There's no such Chore.");
@@ -146,12 +153,12 @@ class FakeChorebanApi implements ChorebanApi {
     throw const ChorebanApiException(404, "There's no such Chore.");
   }
 
-  /// Deletes a Chore from whichever column holds it, with the server's 404
-  /// if there is none.
+  /// Deletes a Chore from whichever column or the History holds it, with
+  /// the server's 404 if there is none.
   @override
   Future<void> deleteChore(int id) async {
     _ensureReachable();
-    for (final chores in _chores.values) {
+    for (final chores in [..._chores.values, _history]) {
       final before = chores.length;
       chores.removeWhere((c) => c.id == id);
       if (chores.length < before) return;
@@ -178,6 +185,33 @@ class FakeChorebanApi implements ChorebanApi {
     _ensureReachable();
     return List.of(_history)
       ..sort((a, b) => b.movedIntoDoneAt!.compareTo(a.movedIntoDoneAt!));
+  }
+
+  /// Puts a History Chore back at the top of To do, with the server's 404
+  /// and 409.
+  @override
+  Future<Chore> restoreChore(int id) async {
+    _ensureReachable();
+    final i = _history.indexWhere((c) => c.id == id);
+    if (i < 0) {
+      if (_find(id) == null) {
+        throw const ChorebanApiException(404, "There's no such Chore.");
+      }
+      throw const ChorebanApiException(
+        409,
+        "That Chore isn't in the History, so there's nothing to restore.",
+      );
+    }
+    final old = _history.removeAt(i);
+    final restored = Chore(
+      id: old.id,
+      title: old.title,
+      notes: old.notes,
+      column: ChoreColumn.todo,
+      createdAt: old.createdAt,
+    );
+    _chores[ChoreColumn.todo]!.insert(0, restored);
+    return restored;
   }
 
   void _ensureReachable() {

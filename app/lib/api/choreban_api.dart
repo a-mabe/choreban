@@ -49,6 +49,11 @@ abstract interface class ChorebanApi {
   /// Loads the History: Chores that have been in Done for 7 days, newest
   /// moved-into-Done-at first.
   Future<List<Chore>> getHistory();
+
+  /// Puts a History Chore back at the top of To do and returns it. Throws
+  /// [ChorebanApiException]: 404 if there is no such Chore, 409 if it isn't
+  /// in the History.
+  Future<Chore> restoreChore(int id);
 }
 
 /// The server answered with an error, such as a validation failure.

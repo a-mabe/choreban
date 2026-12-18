@@ -60,12 +60,14 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
-  void _openHistory() {
-    Navigator.of(context).push(
+  Future<void> _openHistory() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => HistoryScreen(api: widget.api),
       ),
     );
+    // A Chore restored from the History is back in To do.
+    await _load();
   }
 
   Future<void> _addChore() async {
