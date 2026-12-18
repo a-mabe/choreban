@@ -98,6 +98,11 @@ class HttpChorebanApi implements ChorebanApi {
     ];
   }
 
+  @override
+  Future<Chore> restoreChore(int id) async => Chore.fromJson(
+    await _send('POST', '/api/history/$id/restore') as Map<String, dynamic>,
+  );
+
   /// Sends a request to [path], with [body] as JSON if given, and decodes the
   /// JSON answer.
   ///
