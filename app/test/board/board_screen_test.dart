@@ -1,3 +1,4 @@
+import 'package:choreban/api/choreban_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +31,23 @@ void main() {
 
     expect(find.text("Can't reach the Household"), findsNothing);
     expect(find.text('To do'), findsOneWidget);
+  });
+  testWidgets('an error loading the Board shows the server\'s message, and '
+      'retry reloads', (tester) async {
+    final api = FakeChorebanApi();
+    await api.createChore(title: 'Take out the bins');
+    api.loadError = const ChorebanApiException(500, 'could not load the Board');
+    await pumpNativeApp(tester, api: api);
+
+    expect(find.text('could not load the Board'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    api.loadError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('could not load the Board'), findsNothing);
+    expect(find.text('Take out the bins'), findsOneWidget);
   });
   testWidgets('loads the Board when the app opens', (tester) async {
     final api = FakeChorebanApi();

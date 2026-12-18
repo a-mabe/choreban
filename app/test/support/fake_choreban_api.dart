@@ -16,6 +16,10 @@ class FakeChorebanApi implements ChorebanApi {
   /// [HouseholdUnreachable].
   bool reachable;
 
+  /// When set, loading the Board, the History or the Members throws it, as
+  /// a server answering with a JSON error would.
+  ChorebanApiException? loadError;
+
   /// How many times the Board has been loaded.
   int boardLoads = 0;
 
@@ -28,7 +32,7 @@ class FakeChorebanApi implements ChorebanApi {
 
   @override
   Future<Board> getBoard() async {
-    _ensureReachable();
+    _ensureLoadable();
     boardLoads++;
     return Board([
       for (final c in ChoreColumn.values)
@@ -40,7 +44,7 @@ class FakeChorebanApi implements ChorebanApi {
 
   @override
   Future<List<Member>> getMembers() async {
-    _ensureReachable();
+    _ensureLoadable();
     return List.of(_members);
   }
 
@@ -282,7 +286,7 @@ class FakeChorebanApi implements ChorebanApi {
 
   @override
   Future<List<Chore>> getHistory() async {
-    _ensureReachable();
+    _ensureLoadable();
     return [for (final c in _history) _withOverdue(c)]
       ..sort((a, b) => b.movedIntoDoneAt!.compareTo(a.movedIntoDoneAt!));
   }
@@ -336,6 +340,11 @@ class FakeChorebanApi implements ChorebanApi {
         chore.dueDate != null &&
         chore.dueDate!.isBefore(_day(today)!),
   );
+
+  void _ensureLoadable() {
+    _ensureReachable();
+    if (loadError case final error?) throw error;
+  }
 
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
+import '../connection/load_error_view.dart';
 import '../history/history_screen.dart';
 import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
@@ -24,6 +25,9 @@ class BoardScreen extends StatefulWidget {
 class _BoardScreenState extends State<BoardScreen> {
   Board? _board;
   bool _unreachable = false;
+
+  /// The server's message when loading failed with an error response.
+  String? _loadError;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -46,6 +50,14 @@ class _BoardScreenState extends State<BoardScreen> {
         setState(() {
           _board = board;
           _unreachable = false;
+          _loadError = null;
+        });
+      }
+    } on ChorebanApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _unreachable = false;
+          _loadError = e.message;
         });
       }
     } on HouseholdUnreachable {
@@ -132,7 +144,7 @@ class _BoardScreenState extends State<BoardScreen> {
             ),
         ],
       ),
-      floatingActionButton: board == null || _unreachable
+      floatingActionButton: board == null || _unreachable || _loadError != null
           ? null
           : FloatingActionButton(
               tooltip: 'Add Chore',
@@ -141,6 +153,8 @@ class _BoardScreenState extends State<BoardScreen> {
             ),
       body: _unreachable
           ? HouseholdUnreachableView(onRetry: _load)
+          : _loadError != null
+          ? LoadErrorView(message: _loadError!, onRetry: _load)
           : board == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
+import '../connection/load_error_view.dart';
 
 /// The Household's current Members, where any Member can add, rename or
 /// remove one.
@@ -18,6 +19,9 @@ class _MembersScreenState extends State<MembersScreen> {
   List<Member>? _members;
   bool _unreachable = false;
 
+  /// The server's message when loading failed with an error response.
+  String? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +35,14 @@ class _MembersScreenState extends State<MembersScreen> {
         setState(() {
           _members = members;
           _unreachable = false;
+          _loadError = null;
+        });
+      }
+    } on ChorebanApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _unreachable = false;
+          _loadError = e.message;
         });
       }
     } on HouseholdUnreachable {
@@ -115,6 +127,8 @@ class _MembersScreenState extends State<MembersScreen> {
       ),
       body: _unreachable
           ? HouseholdUnreachableView(onRetry: _load)
+          : _loadError != null
+          ? LoadErrorView(message: _loadError!, onRetry: _load)
           : members == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(

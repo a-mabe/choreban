@@ -1,4 +1,5 @@
 import 'package:choreban/api/choreban_api.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app.dart';
@@ -92,6 +93,27 @@ void main() {
     api.reachable = true;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
+    expect(find.text('Dishes'), findsOneWidget);
+  });
+
+  testWidgets('an error loading the History shows the server\'s message, '
+      'and retry reloads', (tester) async {
+    final api = FakeChorebanApi();
+    await finish(api, 'Dishes');
+    await pumpNativeApp(tester, api: api);
+    api.loadError = const ChorebanApiException(
+      500,
+      'could not load the History',
+    );
+
+    await openHistory(tester);
+    expect(find.text('could not load the History'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    api.loadError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('could not load the History'), findsNothing);
     expect(find.text('Dishes'), findsOneWidget);
   });
 

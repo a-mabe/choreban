@@ -4,6 +4,7 @@ import '../api/choreban_api.dart';
 import '../chores/chore_details.dart';
 import '../chores/delete_chore_button.dart';
 import '../connection/household_unreachable_view.dart';
+import '../connection/load_error_view.dart';
 
 /// The History: Chores that have been in Done for 7 days, newest finished
 /// first.
@@ -20,6 +21,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   List<Chore>? _chores;
   bool _unreachable = false;
 
+  /// The server's message when loading failed with an error response.
+  String? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +37,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         setState(() {
           _chores = chores;
           _unreachable = false;
+          _loadError = null;
+        });
+      }
+    } on ChorebanApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _unreachable = false;
+          _loadError = e.message;
         });
       }
     } on HouseholdUnreachable {
@@ -68,6 +80,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       appBar: AppBar(title: const Text('History')),
       body: _unreachable
           ? HouseholdUnreachableView(onRetry: _load)
+          : _loadError != null
+          ? LoadErrorView(message: _loadError!, onRetry: _load)
           : chores == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
