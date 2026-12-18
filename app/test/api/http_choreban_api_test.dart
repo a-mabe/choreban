@@ -256,6 +256,23 @@ void main() {
     expect(chore.movedIntoDoneAt, DateTime.utc(2026, 3, 10, 15, 30));
   });
 
+  test('dragging a Chore posts the column and the drop position', () async {
+    late http.Request sent;
+    final api = HttpChorebanApi(
+      address,
+      client: MockClient((request) async {
+        sent = request;
+        return http.Response(readFixture('chore_in_done.json'), 200);
+      }),
+    );
+
+    final chore = await api.moveChore(6, to: ChoreColumn.done, position: 2);
+
+    expect(sent.url, address.resolve('/api/chores/6/move'));
+    expect(jsonDecode(sent.body), {'column': 'done', 'position': 2});
+    expect(chore.column, ChoreColumn.done);
+  });
+
   test('moving a Chore that is gone throws ChorebanApiException', () async {
     final api = HttpChorebanApi(
       address,

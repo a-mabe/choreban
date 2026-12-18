@@ -122,11 +122,22 @@ class FakeChorebanApi implements ChorebanApi {
   /// Moves a Chore to the top of [to], keeping moved-into-Done-at the way
   /// the server does. An unknown id fails like the server's 404.
   @override
-  Future<Chore> moveChore(int id, {required ChoreColumn to}) async {
+  Future<Chore> moveChore(
+    int id, {
+    required ChoreColumn to,
+    int? position,
+  }) async {
     _ensureReachable();
     final old = _find(id);
     if (old == null) {
       throw const ChorebanApiException(404, "There's no such Chore.");
+    }
+    final others = _chores[to]!.where((c) => c.id != id).length;
+    if (position != null && (position < 0 || position > others)) {
+      throw const ChorebanApiException(
+        400,
+        'That position is outside the column.',
+      );
     }
     _chores[old.column]!.remove(old);
     final moved = Chore(
@@ -142,7 +153,7 @@ class FakeChorebanApi implements ChorebanApi {
           : DateTime.now().toUtc(),
       assignee: old.assignee,
     );
-    _chores[to]!.insert(0, moved);
+    _chores[to]!.insert(position ?? 0, moved);
     return moved;
   }
 
@@ -195,6 +206,27 @@ class FakeChorebanApi implements ChorebanApi {
       if (chores.length < before) return;
     }
     throw const ChorebanApiException(404, "There's no such Chore.");
+  }
+
+  /// History Chores, in no particular order; [getHistory] sorts them.
+  final List<Chore> _history = [];
+
+  /// Stands in for 7 days passing: takes the Chore [id] out of Done and
+  /// puts it in the History, as the server would.
+  void moveToHistory(int id) {
+    final chore = _find(id);
+    if (chore == null || chore.column != ChoreColumn.done) {
+      throw StateError('Chore $id is not in Done');
+    }
+    _chores[ChoreColumn.done]!.remove(chore);
+    _history.add(chore);
+  }
+
+  @override
+  Future<List<Chore>> getHistory() async {
+    _ensureReachable();
+    return List.of(_history)
+      ..sort((a, b) => b.movedIntoDoneAt!.compareTo(a.movedIntoDoneAt!));
   }
 
   void _ensureReachable() {

@@ -24,7 +24,7 @@ func (s *Server) handleBoard(w http.ResponseWriter, r *http.Request) {
 }
 
 // loadBoard reads every Chore on the Board, column by column, in each
-// column's shared order.
+// column's shared order. History Chores are left out.
 func (s *Server) loadBoard() (boardResponse, error) {
 	board := boardResponse{Columns: []boardColumn{}}
 	index := map[string]int{}
@@ -32,7 +32,7 @@ func (s *Server) loadBoard() (boardResponse, error) {
 		board.Columns = append(board.Columns, boardColumn{Column: c, Chores: []choreResponse{}})
 		index[c] = i
 	}
-	rows, err := s.db.Query(`SELECT ` + choreColumns + ` FROM chores ORDER BY position`)
+	rows, err := s.db.Query(`SELECT `+choreColumns+` FROM chores WHERE NOT `+inHistory+` ORDER BY position`, s.historyCutoff())
 	if err != nil {
 		return board, err
 	}
