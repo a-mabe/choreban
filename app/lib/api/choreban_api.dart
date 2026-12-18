@@ -18,6 +18,10 @@ abstract interface class ChorebanApi {
   /// [ChorebanApiException] if the server rejects it (for example, an empty
   /// title).
   Future<Chore> createChore({required String title, String notes = ''});
+
+  /// Deletes a Chore permanently; it does not go to the History. Throws
+  /// [ChorebanApiException] (404) if there is no such Chore.
+  Future<void> deleteChore(int id);
 }
 
 /// The server answered with an error, such as a validation failure.

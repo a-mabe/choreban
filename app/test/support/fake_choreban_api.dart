@@ -52,6 +52,19 @@ class FakeChorebanApi implements ChorebanApi {
     return chore;
   }
 
+  /// Deletes a Chore from whichever column holds it, with the server's 404
+  /// if there is none.
+  @override
+  Future<void> deleteChore(int id) async {
+    _ensureReachable();
+    for (final chores in _chores.values) {
+      final before = chores.length;
+      chores.removeWhere((c) => c.id == id);
+      if (chores.length < before) return;
+    }
+    throw const ChorebanApiException(404, "There's no such Chore.");
+  }
+
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');
   }
