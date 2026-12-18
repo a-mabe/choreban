@@ -7,7 +7,7 @@ The app talks to the Household's server over plain HTTP, on the home network or 
 | | |
 | --- | --- |
 | App name on the phone | Choreban |
-| Application id | `com.amabe.choreban` |
+| Application id | `com.codepup.choreban` |
 | Version | from `version:` in `app/pubspec.yaml` |
 
 ## What you need

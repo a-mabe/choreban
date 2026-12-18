@@ -1,4 +1,4 @@
-package com.amabe.choreban
+package com.codepup.choreban
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -8,7 +8,7 @@ These steps are done by hand by whoever owns the Apple Developer account. They n
 
 | Setting | Value | Where |
 | --- | --- | --- |
-| Bundle identifier | `com.amabe.choreban` | `app/ios/Runner.xcodeproj` (`PRODUCT_BUNDLE_IDENTIFIER`) |
+| Bundle identifier | `com.codepup.choreban` | `app/ios/Runner.xcodeproj` (`PRODUCT_BUNDLE_IDENTIFIER`) |
 | Name on the Home Screen | Choreban | `app/ios/Runner/Info.plist` (`CFBundleDisplayName`) |
 | Version and build number | from `version:` in `app/pubspec.yaml` (`0.1.0+1` is version 0.1.0, build 1) | `app/pubspec.yaml` |
 | Plain HTTP to the home server | allowed (`NSAppTransportSecurity` > `NSAllowsArbitraryLoads`) | `Info.plist` |
@@ -21,13 +21,13 @@ Why plain HTTP is allowed for every address: the server address is whatever the 
 ## 1. One-time setup in App Store Connect
 
 1. Check the signing team. Open `app/ios/Runner.xcworkspace` in Xcode, select the **Runner** target > **Signing & Capabilities**. Leave **Automatically manage signing** on and pick your team. If your team differs from the one in the project, Xcode updates `DEVELOPMENT_TEAM`; commit that change.
-2. If you need a different bundle identifier (for example, `com.amabe.choreban` is taken), change it in the same screen for all three build configurations, and change the `RunnerTests` ones to match (`<your id>.RunnerTests`).
-3. Register the bundle identifier: [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) > **+** > **App IDs** > **App**, Explicit bundle ID `com.amabe.choreban`. No capabilities are needed. (Xcode may also do this for you the first time it signs.)
+2. If you need a different bundle identifier (for example, `com.codepup.choreban` is taken), change it in the same screen for all three build configurations, and change the `RunnerTests` ones to match (`<your id>.RunnerTests`).
+3. Register the bundle identifier: [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) > **+** > **App IDs** > **App**, Explicit bundle ID `com.codepup.choreban`. No capabilities are needed. (Xcode may also do this for you the first time it signs.)
 4. Create the app record: [App Store Connect](https://appstoreconnect.apple.com) > **Apps** > **+** > **New App**.
    - Platform: iOS
    - Name: Choreban (must be unique on the App Store; add a suffix if it is taken, the Home Screen name stays "Choreban")
    - Primary language: English
-   - Bundle ID: `com.amabe.choreban`
+   - Bundle ID: `com.codepup.choreban`
    - SKU: anything, e.g. `choreban`
    - User access: Full Access
 
