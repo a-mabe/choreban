@@ -11,7 +11,7 @@ import (
 )
 
 type moveChoreRequest struct {
-	Column string `json:"column"`
+	Column column `json:"column"`
 	// Position is the zero-based drop index in the target column as the
 	// Board shows it, counted without the moved Chore (and, in Done, without
 	// History Chores). Leaving it out means the top.
@@ -48,7 +48,7 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	var from string
+	var from column
 	var position int
 	var movedIntoDoneAt sql.NullString
 	var historyChore sql.NullBool
@@ -89,14 +89,14 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	// moved-into-Done-at is set each time the Chore enters Done, kept while
 	// it moves within Done, and cleared when it leaves.
 	switch {
-	case target != "done":
+	case target != columnDone:
 		movedIntoDoneAt = sql.NullString{}
-	case from != "done":
+	case from != columnDone:
 		movedIntoDoneAt = sql.NullString{String: s.clock.Now().UTC().Format(time.RFC3339), Valid: true}
 	}
 	row := tx.QueryRow(`UPDATE chores SET "column" = ?, position = ?, moved_into_done_at = ? WHERE id = ? RETURNING `+choreColumns,
 		target, targetPosition, movedIntoDoneAt, id)
-	c, err := scanChore(row)
+	c, err := s.scanChore(row)
 	if err == nil {
 		err = tx.Commit()
 	}
@@ -104,22 +104,21 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not move the Chore")
 		return
 	}
-	c.markOverdue(s.today())
 	writeJSON(w, http.StatusOK, c)
 }
 
 // storedPositionForDrop turns a drop index on the Board into a stored
-// position in column. The index counts the column's other Chores on the
+// position in col. The index counts the column's other Chores on the
 // Board, from 0 (the top) to just past the last of them (the bottom); History
 // Chores keep their stored places in Done but are not counted. ok is false
 // when the index is outside that range. Call it after the Chore has left its
 // old place, so the other Chores' positions are dense.
-func (s *Server) storedPositionForDrop(tx *sql.Tx, id int64, column string, index int) (position int, ok bool, err error) {
+func (s *Server) storedPositionForDrop(tx *sql.Tx, id int64, col column, index int) (position int, ok bool, err error) {
 	if index < 0 {
 		return 0, false, nil
 	}
 	rows, err := tx.Query(`SELECT position FROM chores WHERE "column" = ? AND id != ? AND NOT `+inHistory+` ORDER BY position`,
-		column, id, s.historyCutoff())
+		col, id, s.historyCutoff())
 	if err != nil {
 		return 0, false, err
 	}

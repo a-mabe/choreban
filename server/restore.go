@@ -42,9 +42,9 @@ func (s *Server) handleRestoreChore(w http.ResponseWriter, r *http.Request) {
 	}
 	// Take it out of Done's stored order (History Chores keep a place there)
 	// and put it at the top of To do.
-	err = closeGapAt(tx, "done", position)
+	err = closeGapAt(tx, columnDone, position)
 	if err == nil {
-		err = makeRoomAt(tx, "todo", 0)
+		err = makeRoomAt(tx, columnTodo, 0)
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not restore the Chore")
@@ -52,10 +52,10 @@ func (s *Server) handleRestoreChore(w http.ResponseWriter, r *http.Request) {
 	}
 	// A Former Member can't be an Assignee on the Board, so a Chore of theirs
 	// comes back with no Assignee.
-	row := tx.QueryRow(`UPDATE chores SET "column" = 'todo', position = 0, moved_into_done_at = NULL,
+	row := tx.QueryRow(`UPDATE chores SET "column" = ?, position = 0, moved_into_done_at = NULL,
 		assignee_id = CASE WHEN EXISTS (SELECT 1 FROM members WHERE id = chores.assignee_id AND former = 1) THEN NULL ELSE assignee_id END
-		WHERE id = ? RETURNING `+choreColumns, id)
-	c, err := scanChore(row)
+		WHERE id = ? RETURNING `+choreColumns, columnTodo, id)
+	c, err := s.scanChore(row)
 	if err == nil {
 		err = tx.Commit()
 	}
@@ -63,6 +63,5 @@ func (s *Server) handleRestoreChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not restore the Chore")
 		return
 	}
-	c.markOverdue(s.today())
 	writeJSON(w, http.StatusOK, c)
 }

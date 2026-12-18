@@ -74,7 +74,7 @@ void main() {
 
   test('a 404 error response is a ChorebanApiException too', () async {
     final api = answering(
-      (_) => http.Response('{"error": "no such Member"}', 404),
+      (_) => http.Response('{"error": "There\'s no such Member."}', 404),
     );
 
     await expectLater(

@@ -56,7 +56,7 @@ class FakeChorebanApi implements ChorebanApi {
   Future<Member> renameMember(int id, String name) async {
     _ensureReachable();
     final i = _members.indexWhere((m) => m.id == id);
-    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    if (i < 0) throw const ChorebanApiException(404, "There's no such Member.");
     final renamed = _members[i] = Member(id: id, name: _validName(name));
     // Chores show their Assignee's current name, as the server does.
     for (final chores in _chores.values) {
@@ -84,7 +84,7 @@ class FakeChorebanApi implements ChorebanApi {
   Future<void> removeMember(int id) async {
     _ensureReachable();
     final i = _members.indexWhere((m) => m.id == id);
-    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    if (i < 0) throw const ChorebanApiException(404, "There's no such Member.");
     _formerMembers.add(_members.removeAt(i));
     for (final column in [ChoreColumn.todo, ChoreColumn.doing]) {
       final chores = _chores[column]!;
