@@ -54,6 +54,16 @@ class HttpChorebanApi implements ChorebanApi {
         as Map<String, dynamic>,
   );
 
+  @override
+  Future<Chore> createChore({required String title, String notes = ''}) async =>
+      Chore.fromJson(
+        await _send(
+          'POST',
+          '/api/chores',
+          body: {'title': title, 'notes': notes},
+        ) as Map<String, dynamic>,
+      );
+
   /// Sends a request to [path], with [body] as JSON if given, and decodes the
   /// JSON answer.
   ///

@@ -72,24 +72,6 @@ void main() {
     },
   );
 
-  test(
-    'an error response becomes a ChorebanApiException with its message',
-    () async {
-      final api = answering(
-        (_) => http.Response(readFixture('error.json'), 400),
-      );
-
-      await expectLater(
-        api.addMember(''),
-        throwsA(
-          isA<ChorebanApiException>()
-              .having((e) => e.statusCode, 'statusCode', 400)
-              .having((e) => e.message, 'message', "Name can't be empty."),
-        ),
-      );
-    },
-  );
-
   test('a 404 error response is a ChorebanApiException too', () async {
     final api = answering(
       (_) => http.Response('{"error": "no such Member"}', 404),
@@ -168,5 +150,85 @@ void main() {
     );
 
     await expectLater(api.getBoard(), throwsA(isA<HouseholdUnreachable>()));
+  });
+
+  test('parses a Board with Chores, keeping the server order', () async {
+    final api = serving(
+      '/api/board',
+      http.Response(readFixture('board_with_chores.json'), 200),
+    );
+
+    final board = await api.getBoard();
+
+    final todo = board.columns.first.chores;
+    expect(todo.map((c) => c.title), ['Water the plants', 'Take out the bins']);
+    final bins = todo[1];
+    expect(bins.id, 7);
+    expect(bins.notes, 'Blue bin goes out on Tuesdays.');
+    expect(bins.column, ChoreColumn.todo);
+    expect(bins.createdAt, DateTime.utc(2026, 3, 10, 16));
+    expect(todo[0].notes, '');
+  });
+
+  test(
+    'creating a Chore posts its title and notes and parses the Chore',
+    () async {
+      late http.Request sent;
+      final api = HttpChorebanApi(
+        address,
+        client: MockClient((request) async {
+          sent = request;
+          return http.Response(readFixture('chore.json'), 201);
+        }),
+      );
+
+      final chore = await api.createChore(
+        title: 'Take out the bins',
+        notes: 'Blue bin goes out on Tuesdays.',
+      );
+
+      expect(sent.method, 'POST');
+      expect(sent.url, address.resolve('/api/chores'));
+      expect(jsonDecode(sent.body), {
+        'title': 'Take out the bins',
+        'notes': 'Blue bin goes out on Tuesdays.',
+      });
+      expect(chore.id, 7);
+      expect(chore.title, 'Take out the bins');
+      expect(chore.column, ChoreColumn.todo);
+    },
+  );
+
+  test(
+    'an error response throws ChorebanApiException with its message',
+    () async {
+      final api = HttpChorebanApi(
+        address,
+        client: MockClient(
+          (_) async => http.Response(readFixture('error.json'), 400),
+        ),
+      );
+
+      await expectLater(
+        api.createChore(title: ''),
+        throwsA(
+          isA<ChorebanApiException>()
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having((e) => e.message, 'message', 'A Chore needs a title.'),
+        ),
+      );
+    },
+  );
+
+  test('a connection failure while creating means unreachable', () async {
+    final api = HttpChorebanApi(
+      address,
+      client: MockClient((_) => throw const SocketException('no route')),
+    );
+
+    await expectLater(
+      api.createChore(title: 'Dishes'),
+      throwsA(isA<HouseholdUnreachable>()),
+    );
   });
 }

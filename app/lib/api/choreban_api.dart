@@ -23,6 +23,23 @@ abstract interface class ChorebanApi {
   /// Renames Member [id]. An empty name or an unknown id throws
   /// [ChorebanApiException].
   Future<Member> renameMember(int id, String name);
+
+  /// Adds a Chore at the top of To do and returns it. Throws
+  /// [ChorebanApiException] if the server rejects it (for example, an empty
+  /// title).
+  Future<Chore> createChore({required String title, String notes = ''});
+}
+
+/// The server answered with an error, such as a validation failure.
+/// [message] is the server's explanation, fit to show to Members.
+class ChorebanApiException implements Exception {
+  const ChorebanApiException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => 'ChorebanApiException($statusCode): $message';
 }
 
 /// The server can't be reached, or what answered isn't a Choreban server.
@@ -33,17 +50,4 @@ class HouseholdUnreachable implements Exception {
 
   @override
   String toString() => 'HouseholdUnreachable: $cause';
-}
-
-/// The server answered with an error, such as a validation failure (400) or
-/// an unknown id (404). [message] is the server's message, fit to show to
-/// the Member.
-class ChorebanApiException implements Exception {
-  const ChorebanApiException(this.statusCode, this.message);
-
-  final int statusCode;
-  final String message;
-
-  @override
-  String toString() => 'ChorebanApiException($statusCode): $message';
 }

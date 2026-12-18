@@ -65,6 +65,28 @@ class FakeChorebanApi implements ChorebanApi {
     return trimmed;
   }
 
+  int _nextId = 1;
+
+  /// Adds a Chore at the top of To do, rejecting a blank title with the
+  /// same error the server gives.
+  @override
+  Future<Chore> createChore({required String title, String notes = ''}) async {
+    _ensureReachable();
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw const ChorebanApiException(400, 'A Chore needs a title.');
+    }
+    final chore = Chore(
+      id: _nextId++,
+      title: trimmed,
+      notes: notes,
+      column: ChoreColumn.todo,
+      createdAt: DateTime.now().toUtc(),
+    );
+    _chores[ChoreColumn.todo]!.insert(0, chore);
+    return chore;
+  }
+
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');
   }
