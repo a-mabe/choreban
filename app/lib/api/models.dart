@@ -1,0 +1,58 @@
+/// API models, written by hand to mirror the Go server's JSON (ADR 0004).
+/// The shared fixtures in `fixtures/` check that both sides agree.
+library;
+
+/// One of the Board's three fixed columns.
+enum ChoreColumn {
+  todo('To do'),
+  doing('Doing'),
+  done('Done');
+
+  const ChoreColumn(this.label);
+
+  /// The column's name as shown to Members.
+  final String label;
+
+  static ChoreColumn fromJson(Object? json) => ChoreColumn.values.firstWhere(
+    (c) => c.name == json,
+    orElse: () => throw FormatException('unknown column: $json'),
+  );
+}
+
+/// The Household's Board: its columns in the server's order.
+class Board {
+  const Board(this.columns);
+
+  factory Board.fromJson(Map<String, dynamic> json) => Board([
+    for (final c in json['columns'] as List)
+      BoardColumn.fromJson(c as Map<String, dynamic>),
+  ]);
+
+  final List<BoardColumn> columns;
+}
+
+/// One column of the Board and its Chores, in their shared order.
+class BoardColumn {
+  const BoardColumn(this.column, this.chores);
+
+  factory BoardColumn.fromJson(Map<String, dynamic> json) =>
+      BoardColumn(ChoreColumn.fromJson(json['column']), [
+        for (final c in json['chores'] as List)
+          Chore.fromJson(c as Map<String, dynamic>),
+      ]);
+
+  final ChoreColumn column;
+  final List<Chore> chores;
+}
+
+/// A Chore on the Board. Only the essentials so far; the Chore tickets add
+/// the rest of the server's Chore shape.
+class Chore {
+  const Chore({required this.id, required this.title});
+
+  factory Chore.fromJson(Map<String, dynamic> json) =>
+      Chore(id: json['id'] as int, title: json['title'] as String);
+
+  final int id;
+  final String title;
+}
