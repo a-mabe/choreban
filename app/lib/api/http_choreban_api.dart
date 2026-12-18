@@ -64,6 +64,9 @@ class HttpChorebanApi implements ChorebanApi {
         ) as Map<String, dynamic>,
       );
 
+  @override
+  Future<void> deleteChore(int id) => _send('DELETE', '/api/chores/$id');
+
   /// Sends a request to [path], with [body] as JSON if given, and decodes the
   /// JSON answer.
   ///
@@ -85,6 +88,7 @@ class HttpChorebanApi implements ChorebanApi {
     } catch (e) {
       throw HouseholdUnreachable(e);
     }
+    if (res.statusCode == 204) return null;
     final Object? json;
     try {
       json = jsonDecode(utf8.decode(res.bodyBytes));

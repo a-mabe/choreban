@@ -4,6 +4,7 @@ import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
 import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
+import '../chores/delete_chore_button.dart';
 
 /// The Household's Board: To do, Doing and Done side by side.
 class BoardScreen extends StatefulWidget {
@@ -102,7 +103,13 @@ class _BoardScreenState extends State<BoardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final column in board.columns)
-                    Expanded(child: _ColumnView(column)),
+                    Expanded(
+                      child: _ColumnView(
+                        column,
+                        api: widget.api,
+                        onChanged: _load,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -111,9 +118,13 @@ class _BoardScreenState extends State<BoardScreen> {
 }
 
 class _ColumnView extends StatelessWidget {
-  const _ColumnView(this.column);
+  const _ColumnView(this.column, {required this.api, required this.onChanged});
 
   final BoardColumn column;
+  final ChorebanApi api;
+
+  /// Reloads the Board after a Chore changes.
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -129,24 +140,32 @@ class _ColumnView extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        for (final chore in column.chores) _ChoreCard(chore),
+        for (final chore in column.chores)
+          _ChoreCard(chore, api: api, onChanged: onChanged),
       ],
     );
   }
 }
 
 class _ChoreCard extends StatelessWidget {
-  const _ChoreCard(this.chore);
+  const _ChoreCard(this.chore, {required this.api, required this.onChanged});
 
   final Chore chore;
+  final ChorebanApi api;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Text(chore.title),
+        padding: const EdgeInsets.only(left: 12),
+        child: Row(
+          children: [
+            Expanded(child: Text(chore.title)),
+            DeleteChoreButton(api: api, chore: chore, onDeleted: onChanged),
+          ],
+        ),
       ),
     );
   }
