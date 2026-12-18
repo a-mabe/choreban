@@ -140,6 +140,7 @@ class FakeChorebanApi implements ChorebanApi {
   Future<Chore> createChore({
     required String title,
     String notes = '',
+    DateTime? dueDate,
     int? assigneeId,
   }) async {
     _ensureReachable();
@@ -153,10 +154,11 @@ class FakeChorebanApi implements ChorebanApi {
       notes: notes,
       column: ChoreColumn.todo,
       createdAt: DateTime.now().toUtc(),
+      dueDate: _day(dueDate),
       assignee: assigneeId == null ? null : _assignable(assigneeId),
     );
     _chores[ChoreColumn.todo]!.insert(0, chore);
-    return chore;
+    return _withOverdue(chore);
   }
 
   /// Moves a Chore to [position] in [to] (the top if null), keeping

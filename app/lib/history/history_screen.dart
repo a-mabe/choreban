@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import '../chores/chore_details.dart';
 import '../chores/delete_chore_button.dart';
 import '../connection/household_unreachable_view.dart';
 
@@ -150,20 +151,9 @@ class HistoryChoreTile extends StatelessWidget {
         const SizedBox(height: 4),
         Text(chore.notes),
       ],
-      if (chore.dueDate case final due?) ...[
-        const SizedBox(height: 4),
-        Text('Due ${formatDay(due)}', style: muted),
-      ],
-      if (chore.assignee case final assignee?) ...[
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Icon(Icons.person, size: 16, color: Theme.of(context).hintColor),
-            const SizedBox(width: 4),
-            Flexible(child: Text(assignee.name, style: muted)),
-          ],
-        ),
-      ],
+      if (chore.dueDate case final due?)
+        DueDateLine(due, overdue: chore.overdue),
+      if (chore.assignee case final assignee?) AssigneeName(assignee),
       if (finishedAt != null) ...[
         const SizedBox(height: 4),
         Text('Finished ${formatDay(finishedAt.toLocal())}', style: muted),
@@ -171,12 +161,3 @@ class HistoryChoreTile extends StatelessWidget {
     ],
   );
 }
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-/// A day as Members read it, such as "3 Mar 2026".
-String formatDay(DateTime day) =>
-    '${day.day} ${_months[day.month - 1]} ${day.year}';

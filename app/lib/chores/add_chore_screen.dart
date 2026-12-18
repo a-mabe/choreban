@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
 import 'assignee_picker.dart';
+import 'due_date_field.dart';
 
-/// A form to add a Chore with a title, optional notes and an optional
-/// Assignee. Pops with the
-/// created [Chore] once the server has saved it.
+/// A form to add a Chore with a title, optional notes, an optional Due date
+/// and an optional Assignee. Pops with the created [Chore] once the server
+/// has saved it.
 class AddChoreScreen extends StatefulWidget {
   const AddChoreScreen({super.key, required this.api});
 
@@ -18,6 +19,7 @@ class AddChoreScreen extends StatefulWidget {
 class _AddChoreScreenState extends State<AddChoreScreen> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
+  DateTime? _dueDate;
   int? _assigneeId;
   bool _saving = false;
   String? _error;
@@ -40,6 +42,7 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
       chore = await widget.api.createChore(
         title: _title.text,
         notes: _notes.text,
+        dueDate: _dueDate,
         assigneeId: _assigneeId,
       );
     } on ChorebanApiException catch (e) {
@@ -78,6 +81,11 @@ class _AddChoreScreenState extends State<AddChoreScreen> {
             maxLines: null,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Notes'),
+          ),
+          const SizedBox(height: 8),
+          DueDateField(
+            value: _dueDate,
+            onChanged: (day) => setState(() => _dueDate = day),
           ),
           const SizedBox(height: 16),
           AssigneePicker(api: widget.api, onChanged: (id) => _assigneeId = id),

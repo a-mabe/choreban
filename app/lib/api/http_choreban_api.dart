@@ -61,12 +61,18 @@ class HttpChorebanApi implements ChorebanApi {
   Future<Chore> createChore({
     required String title,
     String notes = '',
+    DateTime? dueDate,
     int? assigneeId,
   }) async => Chore.fromJson(
     await _send(
       'POST',
       '/api/chores',
-      body: {'title': title, 'notes': notes, 'assigneeId': ?assigneeId},
+      body: {
+        'title': title,
+        'notes': notes,
+        if (dueDate != null) 'dueDate': formatDueDate(dueDate),
+        'assigneeId': ?assigneeId,
+      },
     ) as Map<String, dynamic>,
   );
 

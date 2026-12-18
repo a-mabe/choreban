@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/choreban_api.dart';
 import 'assignee_picker.dart';
 import 'delete_chore_button.dart';
+import 'due_date_field.dart';
 
 /// The Chore editor: change any Chore's title, notes, Due date or Assignee. Saving sends only
 /// the fields the Member changed, so it doesn't overwrite another Member's
@@ -51,17 +52,6 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
         ? const FieldUpdate.clear()
         : FieldUpdate.set(_assigneeId!),
   );
-
-  Future<void> _pickDueDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dueDate ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-      helpText: 'Due date',
-    );
-    if (picked != null) setState(() => _dueDate = picked);
-  }
 
   Future<void> _save() async {
     final changes = _changes;
@@ -123,24 +113,9 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
             decoration: const InputDecoration(labelText: 'Notes'),
           ),
           const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event),
-            title: const Text('Due date'),
-            subtitle: Text(switch (_dueDate) {
-              final day? => MaterialLocalizations.of(
-                context,
-              ).formatMediumDate(day),
-              null => 'None',
-            }),
-            onTap: _pickDueDate,
-            trailing: _dueDate == null
-                ? null
-                : IconButton(
-                    icon: const Icon(Icons.clear),
-                    tooltip: 'Clear Due date',
-                    onPressed: () => setState(() => _dueDate = null),
-                  ),
+          DueDateField(
+            value: _dueDate,
+            onChanged: (day) => setState(() => _dueDate = day),
           ),
           const SizedBox(height: 16),
           AssigneePicker(

@@ -5,6 +5,7 @@ import '../connection/household_unreachable_view.dart';
 import '../history/history_screen.dart';
 import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
+import '../chores/chore_details.dart';
 import '../chores/edit_chore_screen.dart';
 
 /// The Household's Board: To do, Doing and Done side by side.
@@ -339,9 +340,9 @@ class _ChoreCard extends StatelessWidget {
                     children: [
                       Text(chore.title),
                       if (chore.dueDate case final due?)
-                        _DueDateLine(due, overdue: chore.overdue),
+                        DueDateLine(due, overdue: chore.overdue),
                       if (chore.assignee case final assignee?)
-                        _AssigneeName(assignee),
+                        AssigneeName(assignee),
                     ],
                   ),
                 ),
@@ -358,61 +359,6 @@ class _ChoreCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A card's Due date, and "Overdue" once it has passed.
-class _DueDateLine extends StatelessWidget {
-  const _DueDateLine(this.due, {required this.overdue});
-
-  final DateTime due;
-  final bool overdue;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(
-      color: overdue ? theme.colorScheme.onErrorContainer : null,
-    );
-    final date = MaterialLocalizations.of(context).formatMediumDate(due);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Wrap(
-        spacing: 8,
-        children: [
-          Text('Due $date', style: style),
-          if (overdue)
-            Text(
-              'Overdue',
-              style: style?.copyWith(fontWeight: FontWeight.bold),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The Assignee's name on a Chore card.
-class _AssigneeName extends StatelessWidget {
-  const _AssigneeName(this.assignee);
-
-  final Member assignee;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Row(
-      children: [
-        Icon(Icons.person, size: 16, color: Theme.of(context).hintColor),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            assignee.name,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// The quick move from a column to the next one, without dragging. Done is
