@@ -45,14 +45,29 @@ class BoardColumn {
   final List<Chore> chores;
 }
 
-/// A Chore on the Board. Only the essentials so far; the Chore tickets add
-/// the rest of the server's Chore shape.
+/// A Chore, as the server describes it.
 class Chore {
-  const Chore({required this.id, required this.title});
+  const Chore({
+    required this.id,
+    required this.title,
+    this.notes = '',
+    required this.column,
+    required this.createdAt,
+  });
 
-  factory Chore.fromJson(Map<String, dynamic> json) =>
-      Chore(id: json['id'] as int, title: json['title'] as String);
+  factory Chore.fromJson(Map<String, dynamic> json) => Chore(
+    id: json['id'] as int,
+    title: json['title'] as String,
+    notes: json['notes'] as String,
+    column: ChoreColumn.fromJson(json['column']),
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 
   final int id;
   final String title;
+
+  /// Empty when the Chore has no notes.
+  final String notes;
+  final ChoreColumn column;
+  final DateTime createdAt;
 }

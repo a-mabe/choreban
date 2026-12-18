@@ -144,7 +144,7 @@ Allow incoming connections for `choreban` if macOS asks, and turn off sleep for 
 
 ## 4. Reach it on the home network
 
-Members' phones and computers on the home Wi-Fi reach the server at `http://<home machine's address>:8080`, for example `http://192.168.1.20:8080` or `http://raspberrypi.local:8080`. Give the machine a fixed address (a DHCP reservation on the router) so this doesn't change. Set this address in the app, or open it in a browser for the web app. To install the Android app, see [android.md](./android.md).
+Members' phones and computers on the home Wi-Fi reach the server at `http://<home machine's address>:8080`, for example `http://192.168.1.20:8080` or `http://raspberrypi.local:8080`. Give the machine a fixed address (a DHCP reservation on the router) so this doesn't change. Set this address in the app, or open it in a browser for the web app. To install the iPhone app, see [ios-testflight.md](./ios-testflight.md). To install the Android app, see [android.md](./android.md).
 
 ## 5. Reach it from outside home with Tailscale
 

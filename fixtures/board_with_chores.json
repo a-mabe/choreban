@@ -1,0 +1,25 @@
+{
+  "columns": [
+    {
+      "column": "todo",
+      "chores": [
+        {
+          "id": 8,
+          "title": "Water the plants",
+          "notes": "",
+          "column": "todo",
+          "createdAt": "2026-03-10T16:05:00Z"
+        },
+        {
+          "id": 7,
+          "title": "Take out the bins",
+          "notes": "Blue bin goes out on Tuesdays.",
+          "column": "todo",
+          "createdAt": "2026-03-10T16:00:00Z"
+        }
+      ]
+    },
+    { "column": "doing", "chores": [] },
+    { "column": "done", "chores": [] }
+  ]
+}

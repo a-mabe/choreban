@@ -13,6 +13,23 @@ abstract interface class ChorebanApi {
 
   /// Loads the Board: To do, Doing and Done, in that order.
   Future<Board> getBoard();
+
+  /// Adds a Chore at the top of To do and returns it. Throws
+  /// [ChorebanApiException] if the server rejects it (for example, an empty
+  /// title).
+  Future<Chore> createChore({required String title, String notes = ''});
+}
+
+/// The server answered with an error, such as a validation failure.
+/// [message] is the server's explanation, fit to show to Members.
+class ChorebanApiException implements Exception {
+  const ChorebanApiException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => 'ChorebanApiException($statusCode): $message';
 }
 
 /// The server can't be reached, or what answered isn't a Choreban server.
