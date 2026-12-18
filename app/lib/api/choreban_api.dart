@@ -45,6 +45,10 @@ abstract interface class ChorebanApi {
   /// Deletes a Chore permanently; it does not go to the History. Throws
   /// [ChorebanApiException] (404) if there is no such Chore.
   Future<void> deleteChore(int id);
+
+  /// Loads the History: Chores that have been in Done for 7 days, newest
+  /// moved-into-Done-at first.
+  Future<List<Chore>> getHistory();
 }
 
 /// The server answered with an error, such as a validation failure.

@@ -159,6 +159,27 @@ class FakeChorebanApi implements ChorebanApi {
     throw const ChorebanApiException(404, "There's no such Chore.");
   }
 
+  /// History Chores, in no particular order; [getHistory] sorts them.
+  final List<Chore> _history = [];
+
+  /// Stands in for 7 days passing: takes the Chore [id] out of Done and
+  /// puts it in the History, as the server would.
+  void moveToHistory(int id) {
+    final chore = _find(id);
+    if (chore == null || chore.column != ChoreColumn.done) {
+      throw StateError('Chore $id is not in Done');
+    }
+    _chores[ChoreColumn.done]!.remove(chore);
+    _history.add(chore);
+  }
+
+  @override
+  Future<List<Chore>> getHistory() async {
+    _ensureReachable();
+    return List.of(_history)
+      ..sort((a, b) => b.movedIntoDoneAt!.compareTo(a.movedIntoDoneAt!));
+  }
+
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');
   }

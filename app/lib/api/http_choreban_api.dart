@@ -80,6 +80,15 @@ class HttpChorebanApi implements ChorebanApi {
   @override
   Future<void> deleteChore(int id) => _send('DELETE', '/api/chores/$id');
 
+  @override
+  Future<List<Chore>> getHistory() async {
+    final body = await _send('GET', '/api/history') as Map<String, dynamic>;
+    return [
+      for (final c in body['chores'] as List)
+        Chore.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
   /// Sends a request to [path], with [body] as JSON if given, and decodes the
   /// JSON answer.
   ///

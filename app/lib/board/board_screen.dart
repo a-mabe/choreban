@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
+import '../history/history_screen.dart';
 import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
 import '../chores/edit_chore_screen.dart';
@@ -59,6 +60,14 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
+  void _openHistory() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => HistoryScreen(api: widget.api),
+      ),
+    );
+  }
+
   Future<void> _addChore() async {
     final created = await Navigator.of(context).push<Chore>(
       MaterialPageRoute(builder: (_) => AddChoreScreen(api: widget.api)),
@@ -98,6 +107,11 @@ class _BoardScreenState extends State<BoardScreen> {
       appBar: AppBar(
         title: const Text('Choreban'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'History',
+            onPressed: _openHistory,
+          ),
           IconButton(
             icon: const Icon(Icons.people),
             tooltip: 'Members',
