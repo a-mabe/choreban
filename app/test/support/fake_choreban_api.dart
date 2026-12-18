@@ -122,6 +122,30 @@ class FakeChorebanApi implements ChorebanApi {
     return null;
   }
 
+  /// Changes only the fields [edit] sets, with the server's validation.
+  @override
+  Future<Chore> editChore(int id, ChoreEdit edit) async {
+    _ensureReachable();
+    final title = edit.title?.trim();
+    if (title != null && title.isEmpty) {
+      throw const ChorebanApiException(400, 'A Chore needs a title.');
+    }
+    for (final chores in _chores.values) {
+      final i = chores.indexWhere((c) => c.id == id);
+      if (i < 0) continue;
+      final old = chores[i];
+      return chores[i] = Chore(
+        id: old.id,
+        title: title ?? old.title,
+        notes: edit.notes ?? old.notes,
+        column: old.column,
+        createdAt: old.createdAt,
+        movedIntoDoneAt: old.movedIntoDoneAt,
+      );
+    }
+    throw const ChorebanApiException(404, "There's no such Chore.");
+  }
+
   /// Deletes a Chore from whichever column holds it, with the server's 404
   /// if there is none.
   @override

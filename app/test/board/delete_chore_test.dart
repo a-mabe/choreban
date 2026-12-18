@@ -5,13 +5,11 @@ import '../support/app.dart';
 import '../support/fake_choreban_api.dart';
 
 void main() {
+  /// Opens the Chore in the editor and taps Delete there.
   Future<void> askToDelete(WidgetTester tester, String title) async {
-    await tester.tap(
-      find.descendant(
-        of: find.widgetWithText(Card, title),
-        matching: find.byTooltip('Delete Chore'),
-      ),
-    );
+    await tester.tap(find.widgetWithText(Card, title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete Chore'));
     await tester.pumpAndSettle();
   }
 
@@ -28,6 +26,7 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Edit Chore'), findsNothing);
     final todo = (await api.getBoard()).columns.first.chores;
     expect(todo.map((c) => c.title), ['Water the plants']);
     expect(find.text('Take out the bins'), findsNothing);
@@ -44,9 +43,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Delete this Chore?'), findsNothing);
+    expect(find.text('Edit Chore'), findsOneWidget);
     final todo = (await api.getBoard()).columns.first.chores;
     expect(todo.map((c) => c.title), ['Take out the bins']);
-    expect(find.text('Take out the bins'), findsOneWidget);
   });
 
   testWidgets('an unreachable Household keeps the Chore and says so', (

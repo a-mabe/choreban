@@ -4,7 +4,7 @@ import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
 import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
-import '../chores/delete_chore_button.dart';
+import '../chores/edit_chore_screen.dart';
 
 /// The Household's Board: To do, Doing and Done side by side.
 class BoardScreen extends StatefulWidget {
@@ -82,6 +82,15 @@ class _BoardScreenState extends State<BoardScreen> {
     await _load();
   }
 
+  Future<void> _editChore(Chore chore) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EditChoreScreen(api: widget.api, chore: chore),
+      ),
+    );
+    if (changed ?? false) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final board = _board;
@@ -122,8 +131,7 @@ class _BoardScreenState extends State<BoardScreen> {
                     Expanded(
                       child: _ColumnView(
                         column,
-                        api: widget.api,
-                        onChanged: _load,
+                        onOpen: _editChore,
                         onMove: _moveChore,
                       ),
                     ),
@@ -135,18 +143,12 @@ class _BoardScreenState extends State<BoardScreen> {
 }
 
 class _ColumnView extends StatelessWidget {
-  const _ColumnView(
-    this.column, {
-    required this.api,
-    required this.onChanged,
-    required this.onMove,
-  });
+  const _ColumnView(this.column, {required this.onOpen, required this.onMove});
 
   final BoardColumn column;
-  final ChorebanApi api;
 
-  /// Reloads the Board after a Chore changes.
-  final VoidCallback onChanged;
+  /// Opens a Chore in the editor.
+  final void Function(Chore chore) onOpen;
 
   /// Moves a Chore to the top of another column.
   final void Function(Chore chore, ChoreColumn to) onMove;
@@ -168,8 +170,7 @@ class _ColumnView extends StatelessWidget {
         for (final chore in column.chores)
           _ChoreCard(
             chore,
-            api: api,
-            onChanged: onChanged,
+            onTap: () => onOpen(chore),
             onMove: (to) => onMove(chore, to),
           ),
       ],
@@ -178,16 +179,10 @@ class _ColumnView extends StatelessWidget {
 }
 
 class _ChoreCard extends StatelessWidget {
-  const _ChoreCard(
-    this.chore, {
-    required this.api,
-    required this.onChanged,
-    required this.onMove,
-  });
+  const _ChoreCard(this.chore, {required this.onTap, required this.onMove});
 
   final Chore chore;
-  final ChorebanApi api;
-  final VoidCallback onChanged;
+  final VoidCallback onTap;
   final void Function(ChoreColumn to) onMove;
 
   @override
@@ -195,19 +190,27 @@ class _ChoreCard extends StatelessWidget {
     final quickMove = _QuickMove.from(chore.column);
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.only(left: 12),
-        child: Row(
-          children: [
-            Expanded(child: Text(chore.title)),
-            if (quickMove != null)
-              IconButton(
-                icon: Icon(quickMove.icon),
-                tooltip: '${quickMove.label}: ${chore.title}',
-                onPressed: () => onMove(quickMove.to),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(chore.title),
+                ),
               ),
-            DeleteChoreButton(api: api, chore: chore, onDeleted: onChanged),
-          ],
+              if (quickMove != null)
+                IconButton(
+                  icon: Icon(quickMove.icon),
+                  tooltip: '${quickMove.label}: ${chore.title}',
+                  onPressed: () => onMove(quickMove.to),
+                ),
+            ],
+          ),
         ),
       ),
     );

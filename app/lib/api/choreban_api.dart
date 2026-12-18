@@ -1,5 +1,7 @@
+import 'chore_edit.dart';
 import 'models.dart';
 
+export 'chore_edit.dart';
 export 'models.dart';
 
 /// The one way screens talk to the Household's server.
@@ -33,6 +35,12 @@ abstract interface class ChorebanApi {
   /// [ChorebanApiException] if the server rejects the move (for example, the
   /// Chore no longer exists).
   Future<Chore> moveChore(int id, {required ChoreColumn to});
+
+  /// Saves [edit] to the Chore with [id], changing only the fields it sets,
+  /// and returns the updated Chore. Throws [ChorebanApiException] if the
+  /// server rejects it (for example, an empty title, or a Chore that no
+  /// longer exists).
+  Future<Chore> editChore(int id, ChoreEdit edit);
 
   /// Deletes a Chore permanently; it does not go to the History. Throws
   /// [ChorebanApiException] (404) if there is no such Chore.
