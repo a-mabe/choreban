@@ -51,9 +51,9 @@ void main() {
     await pumpNativeApp(tester, api: api);
 
     await openChore(tester, 'Pay the electric bill');
-    expect(find.text('Sat, Mar 14'), findsOneWidget);
+    expect(find.text('14 Mar 2026'), findsOneWidget);
     await pickDay(tester, '20');
-    expect(find.text('Fri, Mar 20'), findsOneWidget);
+    expect(find.text('20 Mar 2026'), findsOneWidget);
     await save(tester);
 
     expect((await onlyChore(api)).dueDate, DateTime(2026, 3, 20));

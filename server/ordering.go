@@ -13,14 +13,14 @@ import "database/sql"
 
 // makeRoomAt shifts every Chore at or below position in column down one
 // place, freeing position for a Chore about to be put there.
-func makeRoomAt(tx *sql.Tx, column string, position int) error {
-	_, err := tx.Exec(`UPDATE chores SET position = position + 1 WHERE "column" = ? AND position >= ?`, column, position)
+func makeRoomAt(tx *sql.Tx, col column, position int) error {
+	_, err := tx.Exec(`UPDATE chores SET position = position + 1 WHERE "column" = ? AND position >= ?`, col, position)
 	return err
 }
 
-// closeGapAt shifts every Chore below position in column up one place, after
+// closeGapAt shifts every Chore below position in col up one place, after
 // the Chore that was at position has left it.
-func closeGapAt(tx *sql.Tx, column string, position int) error {
-	_, err := tx.Exec(`UPDATE chores SET position = position - 1 WHERE "column" = ? AND position > ?`, column, position)
+func closeGapAt(tx *sql.Tx, col column, position int) error {
+	_, err := tx.Exec(`UPDATE chores SET position = position - 1 WHERE "column" = ? AND position > ?`, col, position)
 	return err
 }

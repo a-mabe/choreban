@@ -1,3 +1,4 @@
+import 'package:choreban/api/choreban_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,6 +109,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Can't reach the Household"), findsNothing);
+    expect(find.text('Sam'), findsOneWidget);
+  });
+
+  testWidgets('an error loading the Members shows the server\'s message, '
+      'and retry reloads', (tester) async {
+    final api = FakeChorebanApi();
+    await api.addMember('Sam');
+    await pumpNativeApp(tester, api: api);
+    api.loadError = const ChorebanApiException(500, 'could not read Members');
+    await tester.tap(find.byTooltip('Members'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('could not read Members'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    api.loadError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('could not read Members'), findsNothing);
     expect(find.text('Sam'), findsOneWidget);
   });
 }

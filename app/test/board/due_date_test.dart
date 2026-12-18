@@ -31,7 +31,7 @@ void main() {
     expect(
       find.descendant(
         of: card('Pay the electric bill'),
-        matching: find.text('Due Sat, Mar 14'),
+        matching: find.text('Due 14 Mar 2026'),
       ),
       findsOneWidget,
     );

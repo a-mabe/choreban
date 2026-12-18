@@ -27,16 +27,21 @@ type choreEdit struct {
 
 // choreEdits are the fields PATCH /api/chores/{id} can change, checked in
 // this order. A field left out of the request is left as it is; unknown
-// fields are ignored. To make another field editable (Due date, Assignee),
-// add it here and give it a value function.
+// fields are ignored. To make another field editable, add it here and give
+// it a value function.
 var choreEdits = []choreEdit{
-	{field: "title", column: "title", value: editTitle},
-	{field: "notes", column: "notes", value: editNotes},
-	{field: "dueDate", column: "due_date", value: editDueDate},
+	{field: "title", column: "title", value: withoutTx(editTitle)},
+	{field: "notes", column: "notes", value: withoutTx(editNotes)},
+	{field: "dueDate", column: "due_date", value: withoutTx(parseDueDate)},
 	{field: "assigneeId", column: "assignee_id", value: editAssignee},
 }
 
-func editTitle(_ *sql.Tx, raw json.RawMessage) (any, error) {
+// withoutTx adapts a value function that needs only the sent JSON.
+func withoutTx(value func(raw json.RawMessage) (any, error)) func(*sql.Tx, json.RawMessage) (any, error) {
+	return func(_ *sql.Tx, raw json.RawMessage) (any, error) { return value(raw) }
+}
+
+func editTitle(raw json.RawMessage) (any, error) {
 	var title *string
 	if err := json.Unmarshal(raw, &title); err != nil {
 		return nil, editValidationError("title must be a string")
@@ -47,7 +52,7 @@ func editTitle(_ *sql.Tx, raw json.RawMessage) (any, error) {
 	return strings.TrimSpace(*title), nil
 }
 
-func editNotes(_ *sql.Tx, raw json.RawMessage) (any, error) {
+func editNotes(raw json.RawMessage) (any, error) {
 	var notes *string
 	if err := json.Unmarshal(raw, &notes); err != nil {
 		return nil, editValidationError("notes must be a string or null")
@@ -105,7 +110,7 @@ func (s *Server) handleEditChore(w http.ResponseWriter, r *http.Request) {
 		row = tx.QueryRow(`UPDATE chores SET `+strings.Join(sets, ", ")+` WHERE id = ? RETURNING `+choreColumns,
 			append(args, id)...)
 	}
-	c, err := scanChore(row)
+	c, err := s.scanChore(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
@@ -117,6 +122,5 @@ func (s *Server) handleEditChore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not save the Chore")
 		return
 	}
-	c.markOverdue(s.today())
 	writeJSON(w, http.StatusOK, c)
 }

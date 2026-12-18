@@ -1,6 +1,8 @@
 package server
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
 )
@@ -11,32 +13,27 @@ import (
 func (s *Server) handleRemoveMember(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "no such Member")
+		writeError(w, http.StatusNotFound, errNoSuchMember)
 		return
 	}
-	tx, err := s.db.BeginTx(r.Context(), nil)
+	tx, err := s.db.Begin()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not remove the Member")
 		return
 	}
 	defer tx.Rollback()
-	result, err := tx.Exec(`UPDATE members SET former = 1 WHERE id = ? AND former = 0`, id)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "could not remove the Member")
-		return
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "could not remove the Member")
-		return
-	}
-	if n == 0 {
-		writeError(w, http.StatusNotFound, "no such Member")
+	var removed int64
+	err = tx.QueryRow(`UPDATE members SET former = 1 WHERE id = ? AND former = 0 RETURNING id`, id).Scan(&removed)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, errNoSuchMember)
 		return
 	}
 	// Their unfinished Chores become unassigned; Done and History Chores keep
 	// them as Assignee, as the record of who did the work.
-	_, err = tx.Exec(`UPDATE chores SET assignee_id = NULL WHERE assignee_id = ? AND "column" IN ('todo', 'doing')`, id)
+	if err == nil {
+		_, err = tx.Exec(`UPDATE chores SET assignee_id = NULL WHERE assignee_id = ? AND "column" IN (?, ?)`,
+			id, columnTodo, columnDoing)
+	}
 	if err == nil {
 		err = tx.Commit()
 	}

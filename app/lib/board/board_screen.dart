@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
+import '../connection/load_error_view.dart';
 import '../history/history_screen.dart';
 import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
+import '../chores/chore_details.dart';
 import '../chores/edit_chore_screen.dart';
 
 /// The Household's Board: To do, Doing and Done side by side.
@@ -23,6 +25,9 @@ class BoardScreen extends StatefulWidget {
 class _BoardScreenState extends State<BoardScreen> {
   Board? _board;
   bool _unreachable = false;
+
+  /// The server's message when loading failed with an error response.
+  String? _loadError;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -45,6 +50,14 @@ class _BoardScreenState extends State<BoardScreen> {
         setState(() {
           _board = board;
           _unreachable = false;
+          _loadError = null;
+        });
+      }
+    } on ChorebanApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _unreachable = false;
+          _loadError = e.message;
         });
       }
     } on HouseholdUnreachable {
@@ -131,7 +144,7 @@ class _BoardScreenState extends State<BoardScreen> {
             ),
         ],
       ),
-      floatingActionButton: board == null || _unreachable
+      floatingActionButton: board == null || _unreachable || _loadError != null
           ? null
           : FloatingActionButton(
               tooltip: 'Add Chore',
@@ -140,6 +153,8 @@ class _BoardScreenState extends State<BoardScreen> {
             ),
       body: _unreachable
           ? HouseholdUnreachableView(onRetry: _load)
+          : _loadError != null
+          ? LoadErrorView(message: _loadError!, onRetry: _load)
           : board == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -196,7 +211,7 @@ class _ColumnView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dropping anywhere in the column outside the cards puts the Chore at
+    // Dropping anywhere in the column outside its Chores puts the Chore at
     // the bottom.
     return DragTarget<_DraggedChore>(
       onAcceptWithDetails: (details) => _drop(
@@ -230,7 +245,7 @@ class _ColumnView extends StatelessWidget {
               onMove: (to) => onMove(chore, to),
             ),
           ),
-        // Room below the cards to drop a Chore at the bottom.
+        // Room below the Chores to drop a Chore at the bottom.
         const SizedBox(height: 80),
       ],
     );
@@ -245,12 +260,12 @@ class _DraggedChore {
   final int index;
 }
 
-/// A Chore card that can be picked up with a long press (so a tap still
-/// opens the editor), and that other Chores can be dropped on.
+/// A Chore on the Board that can be picked up with a long press (so a tap
+/// still opens the editor), and that other Chores can be dropped on.
 ///
-/// A Chore dropped on the card takes the card's place: it lands above the
-/// card, or below it when dragged down from higher in the same column. Either
-/// way its new position is the card's index.
+/// A Chore dropped on it takes its place: it lands above it, or below it when
+/// dragged down from higher in the same column. Either way its new position
+/// is this Chore's index.
 class _DraggableChore extends StatelessWidget {
   const _DraggableChore(
     this.dragged, {
@@ -339,9 +354,9 @@ class _ChoreCard extends StatelessWidget {
                     children: [
                       Text(chore.title),
                       if (chore.dueDate case final due?)
-                        _DueDateLine(due, overdue: chore.overdue),
+                        DueDateLine(due, overdue: chore.overdue),
                       if (chore.assignee case final assignee?)
-                        _AssigneeName(assignee),
+                        AssigneeName(assignee),
                     ],
                   ),
                 ),
@@ -358,61 +373,6 @@ class _ChoreCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A card's Due date, and "Overdue" once it has passed.
-class _DueDateLine extends StatelessWidget {
-  const _DueDateLine(this.due, {required this.overdue});
-
-  final DateTime due;
-  final bool overdue;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(
-      color: overdue ? theme.colorScheme.onErrorContainer : null,
-    );
-    final date = MaterialLocalizations.of(context).formatMediumDate(due);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Wrap(
-        spacing: 8,
-        children: [
-          Text('Due $date', style: style),
-          if (overdue)
-            Text(
-              'Overdue',
-              style: style?.copyWith(fontWeight: FontWeight.bold),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The Assignee's name on a Chore card.
-class _AssigneeName extends StatelessWidget {
-  const _AssigneeName(this.assignee);
-
-  final Member assignee;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Row(
-      children: [
-        Icon(Icons.person, size: 16, color: Theme.of(context).hintColor),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            assignee.name,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 /// The quick move from a column to the next one, without dragging. Done is

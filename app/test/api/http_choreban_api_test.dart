@@ -74,7 +74,7 @@ void main() {
 
   test('a 404 error response is a ChorebanApiException too', () async {
     final api = answering(
-      (_) => http.Response('{"error": "no such Member"}', 404),
+      (_) => http.Response('{"error": "There\'s no such Member."}', 404),
     );
 
     await expectLater(
@@ -202,6 +202,28 @@ void main() {
       expect(chore.column, ChoreColumn.todo);
     },
   );
+
+  test('creating a Chore with a Due date sends it as a day', () async {
+    late http.Request sent;
+    final api = HttpChorebanApi(
+      address,
+      client: MockClient((request) async {
+        sent = request;
+        return http.Response(readFixture('chore.json'), 201);
+      }),
+    );
+
+    await api.createChore(
+      title: 'Pay the electric bill',
+      dueDate: DateTime(2026, 3, 14),
+    );
+
+    expect(jsonDecode(sent.body), {
+      'title': 'Pay the electric bill',
+      'notes': '',
+      'dueDate': '2026-03-14',
+    });
+  });
 
   test(
     'an error response throws ChorebanApiException with its message',

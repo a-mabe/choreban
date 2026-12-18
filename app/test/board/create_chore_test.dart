@@ -53,6 +53,30 @@ void main() {
     );
   });
 
+  testWidgets('adding a Chore with a Due date saves the Due date', (
+    tester,
+  ) async {
+    final api = FakeChorebanApi(today: DateTime(2026, 3, 10));
+    await pumpNativeApp(tester, api: api);
+
+    await openAddChore(tester);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Title'),
+      'Pay the electric bill',
+    );
+    await tester.tap(find.text('Due date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('14'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final chore = (await api.getBoard()).columns.first.chores.single;
+    expect(chore.dueDate, DateTime(now.year, now.month, 14));
+  });
+
   testWidgets('an empty title shows the error and saves nothing', (
     tester,
   ) async {

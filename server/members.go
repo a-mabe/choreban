@@ -13,6 +13,10 @@ type Member struct {
 	Name string `json:"name"`
 }
 
+// errNoSuchMember is the 404 message for a Member id that isn't a current
+// Member, in the same style as "There's no such Chore.".
+const errNoSuchMember = "There's no such Member."
+
 type membersResponse struct {
 	Members []Member `json:"members"`
 }
@@ -86,7 +90,7 @@ func readMemberName(w http.ResponseWriter, r *http.Request) (string, bool) {
 func (s *Server) handleRenameMember(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "no such Member")
+		writeError(w, http.StatusNotFound, errNoSuchMember)
 		return
 	}
 	name, ok := readMemberName(w, r)
@@ -104,7 +108,7 @@ func (s *Server) handleRenameMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n == 0 {
-		writeError(w, http.StatusNotFound, "no such Member")
+		writeError(w, http.StatusNotFound, errNoSuchMember)
 		return
 	}
 	writeJSON(w, http.StatusOK, Member{ID: id, Name: name})

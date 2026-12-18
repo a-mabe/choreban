@@ -33,10 +33,12 @@ abstract interface class ChorebanApi {
 
   /// Adds a Chore at the top of To do and returns it. Throws
   /// [ChorebanApiException] if the server rejects it (for example, an empty
-  /// title, or an [assigneeId] that isn't a Member).
+  /// title, or an [assigneeId] that isn't a Member). [dueDate] is a day;
+  /// any time of day is ignored.
   Future<Chore> createChore({
     required String title,
     String notes = '',
+    DateTime? dueDate,
     int? assigneeId,
   });
 

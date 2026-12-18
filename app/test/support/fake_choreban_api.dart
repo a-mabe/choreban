@@ -16,6 +16,10 @@ class FakeChorebanApi implements ChorebanApi {
   /// [HouseholdUnreachable].
   bool reachable;
 
+  /// When set, loading the Board, the History or the Members throws it, as
+  /// a server answering with a JSON error would.
+  ChorebanApiException? loadError;
+
   /// How many times the Board has been loaded.
   int boardLoads = 0;
 
@@ -28,7 +32,7 @@ class FakeChorebanApi implements ChorebanApi {
 
   @override
   Future<Board> getBoard() async {
-    _ensureReachable();
+    _ensureLoadable();
     boardLoads++;
     return Board([
       for (final c in ChoreColumn.values)
@@ -40,7 +44,7 @@ class FakeChorebanApi implements ChorebanApi {
 
   @override
   Future<List<Member>> getMembers() async {
-    _ensureReachable();
+    _ensureLoadable();
     return List.of(_members);
   }
 
@@ -56,7 +60,7 @@ class FakeChorebanApi implements ChorebanApi {
   Future<Member> renameMember(int id, String name) async {
     _ensureReachable();
     final i = _members.indexWhere((m) => m.id == id);
-    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    if (i < 0) throw const ChorebanApiException(404, "There's no such Member.");
     final renamed = _members[i] = Member(id: id, name: _validName(name));
     // Chores show their Assignee's current name, as the server does.
     for (final chores in _chores.values) {
@@ -84,7 +88,7 @@ class FakeChorebanApi implements ChorebanApi {
   Future<void> removeMember(int id) async {
     _ensureReachable();
     final i = _members.indexWhere((m) => m.id == id);
-    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    if (i < 0) throw const ChorebanApiException(404, "There's no such Member.");
     _formerMembers.add(_members.removeAt(i));
     for (final column in [ChoreColumn.todo, ChoreColumn.doing]) {
       final chores = _chores[column]!;
@@ -140,6 +144,7 @@ class FakeChorebanApi implements ChorebanApi {
   Future<Chore> createChore({
     required String title,
     String notes = '',
+    DateTime? dueDate,
     int? assigneeId,
   }) async {
     _ensureReachable();
@@ -153,10 +158,11 @@ class FakeChorebanApi implements ChorebanApi {
       notes: notes,
       column: ChoreColumn.todo,
       createdAt: DateTime.now().toUtc(),
+      dueDate: _day(dueDate),
       assignee: assigneeId == null ? null : _assignable(assigneeId),
     );
     _chores[ChoreColumn.todo]!.insert(0, chore);
-    return chore;
+    return _withOverdue(chore);
   }
 
   /// Moves a Chore to [position] in [to] (the top if null), keeping
@@ -280,7 +286,7 @@ class FakeChorebanApi implements ChorebanApi {
 
   @override
   Future<List<Chore>> getHistory() async {
-    _ensureReachable();
+    _ensureLoadable();
     return [for (final c in _history) _withOverdue(c)]
       ..sort((a, b) => b.movedIntoDoneAt!.compareTo(a.movedIntoDoneAt!));
   }
@@ -334,6 +340,11 @@ class FakeChorebanApi implements ChorebanApi {
         chore.dueDate != null &&
         chore.dueDate!.isBefore(_day(today)!),
   );
+
+  void _ensureLoadable() {
+    _ensureReachable();
+    if (loadError case final error?) throw error;
+  }
 
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');

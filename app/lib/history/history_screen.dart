@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import '../chores/chore_details.dart';
 import '../chores/delete_chore_button.dart';
 import '../connection/household_unreachable_view.dart';
+import '../connection/load_error_view.dart';
 
 /// The History: Chores that have been in Done for 7 days, newest finished
 /// first.
@@ -19,6 +21,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   List<Chore>? _chores;
   bool _unreachable = false;
 
+  /// The server's message when loading failed with an error response.
+  String? _loadError;
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +37,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
         setState(() {
           _chores = chores;
           _unreachable = false;
+          _loadError = null;
+        });
+      }
+    } on ChorebanApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _unreachable = false;
+          _loadError = e.message;
         });
       }
     } on HouseholdUnreachable {
@@ -67,6 +80,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       appBar: AppBar(title: const Text('History')),
       body: _unreachable
           ? HouseholdUnreachableView(onRetry: _load)
+          : _loadError != null
+          ? LoadErrorView(message: _loadError!, onRetry: _load)
           : chores == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -150,20 +165,9 @@ class HistoryChoreTile extends StatelessWidget {
         const SizedBox(height: 4),
         Text(chore.notes),
       ],
-      if (chore.dueDate case final due?) ...[
-        const SizedBox(height: 4),
-        Text('Due ${formatDay(due)}', style: muted),
-      ],
-      if (chore.assignee case final assignee?) ...[
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Icon(Icons.person, size: 16, color: Theme.of(context).hintColor),
-            const SizedBox(width: 4),
-            Flexible(child: Text(assignee.name, style: muted)),
-          ],
-        ),
-      ],
+      if (chore.dueDate case final due?)
+        DueDateLine(due, overdue: chore.overdue),
+      if (chore.assignee case final assignee?) AssigneeName(assignee),
       if (finishedAt != null) ...[
         const SizedBox(height: 4),
         Text('Finished ${formatDay(finishedAt.toLocal())}', style: muted),
@@ -171,12 +175,3 @@ class HistoryChoreTile extends StatelessWidget {
     ],
   );
 }
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-/// A day as Members read it, such as "3 Mar 2026".
-String formatDay(DateTime day) =>
-    '${day.day} ${_months[day.month - 1]} ${day.year}';

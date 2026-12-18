@@ -22,15 +22,15 @@ func (s *Server) handleDeleteChore(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
-	var column string
+	var col column
 	var position int
-	err = tx.QueryRow(`DELETE FROM chores WHERE id = ? RETURNING "column", position`, id).Scan(&column, &position)
+	err = tx.QueryRow(`DELETE FROM chores WHERE id = ? RETURNING "column", position`, id).Scan(&col, &position)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
 	}
 	if err == nil {
-		err = closeGapAt(tx, column, position)
+		err = closeGapAt(tx, col, position)
 	}
 	if err == nil {
 		err = tx.Commit()
