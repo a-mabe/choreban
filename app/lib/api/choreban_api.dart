@@ -14,6 +14,16 @@ abstract interface class ChorebanApi {
   /// Loads the Board: To do, Doing and Done, in that order.
   Future<Board> getBoard();
 
+  /// Loads the Household's current Members, oldest first.
+  Future<List<Member>> getMembers();
+
+  /// Adds a Member. An empty name throws [ChorebanApiException].
+  Future<Member> addMember(String name);
+
+  /// Renames Member [id]. An empty name or an unknown id throws
+  /// [ChorebanApiException].
+  Future<Member> renameMember(int id, String name);
+
   /// Adds a Chore at the top of To do and returns it. Throws
   /// [ChorebanApiException] if the server rejects it (for example, an empty
   /// title).

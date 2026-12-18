@@ -30,6 +30,41 @@ class FakeChorebanApi implements ChorebanApi {
     ]);
   }
 
+  final List<Member> _members = [];
+
+  @override
+  Future<List<Member>> getMembers() async {
+    _ensureReachable();
+    return List.of(_members);
+  }
+
+  @override
+  Future<Member> addMember(String name) async {
+    _ensureReachable();
+    final member = Member(id: _nextMemberId++, name: _validName(name));
+    _members.add(member);
+    return member;
+  }
+
+  @override
+  Future<Member> renameMember(int id, String name) async {
+    _ensureReachable();
+    final i = _members.indexWhere((m) => m.id == id);
+    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    return _members[i] = Member(id: id, name: _validName(name));
+  }
+
+  int _nextMemberId = 1;
+
+  /// Trims [name] and rejects it if empty, as the server does.
+  String _validName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const ChorebanApiException(400, "Name can't be empty.");
+    }
+    return trimmed;
+  }
+
   int _nextId = 1;
 
   /// Adds a Chore at the top of To do, rejecting a blank title with the
