@@ -48,6 +48,10 @@ type testServer struct {
 	Clock    *fakeClock
 	Location *time.Location
 	DBPath   string
+
+	opts    server.Options
+	srv     *server.Server
+	httpSrv *httptest.Server
 }
 
 // testTimezone is the fixed Household timezone used by tests.
@@ -74,18 +78,40 @@ func newTestServer(t *testing.T, configure ...func(*server.Options)) *testServer
 	for _, c := range configure {
 		c(&opts)
 	}
-	srv, err := server.New(opts)
+	s := &testServer{t: t, Clock: clock, Location: loc, DBPath: opts.DBPath, opts: opts}
+	s.start()
+	t.Cleanup(s.stop)
+	return s
+}
+
+// restart stops the server and starts a new one on the same database file,
+// as when the home server is restarted. The URL changes; s.do follows it.
+func (s *testServer) restart() {
+	s.t.Helper()
+	s.stop()
+	s.start()
+}
+
+func (s *testServer) start() {
+	s.t.Helper()
+	srv, err := server.New(s.opts)
 	if err != nil {
-		t.Fatalf("start server: %v", err)
+		s.t.Fatalf("start server: %v", err)
 	}
-	httpSrv := httptest.NewServer(srv)
-	t.Cleanup(func() {
-		httpSrv.Close()
-		if err := srv.Close(); err != nil {
-			t.Errorf("close server: %v", err)
-		}
-	})
-	return &testServer{t: t, URL: httpSrv.URL, Clock: clock, Location: loc, DBPath: opts.DBPath}
+	s.srv = srv
+	s.httpSrv = httptest.NewServer(srv)
+	s.URL = s.httpSrv.URL
+}
+
+func (s *testServer) stop() {
+	if s.srv == nil {
+		return
+	}
+	s.httpSrv.Close()
+	if err := s.srv.Close(); err != nil {
+		s.t.Errorf("close server: %v", err)
+	}
+	s.srv, s.httpSrv = nil, nil
 }
 
 // response is a finished HTTP response with its body read.

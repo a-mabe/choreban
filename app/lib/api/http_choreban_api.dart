@@ -21,6 +21,7 @@ class HttpChorebanApi implements ChorebanApi {
     try {
       body = await _send('GET', '/api/health');
     } on ChorebanApiException catch (e) {
+      // Something answered with an error: not a working Choreban server.
       throw HouseholdUnreachable(e);
     }
     if (body is! Map || body['status'] != 'ok') {
@@ -33,10 +34,34 @@ class HttpChorebanApi implements ChorebanApi {
       Board.fromJson(await _send('GET', '/api/board') as Map<String, dynamic>);
 
   @override
+  Future<List<Member>> getMembers() async {
+    final body = await _send('GET', '/api/members') as Map<String, dynamic>;
+    return [
+      for (final m in body['members'] as List)
+        Member.fromJson(m as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<Member> addMember(String name) async => Member.fromJson(
+    await _send('POST', '/api/members', body: {'name': name})
+        as Map<String, dynamic>,
+  );
+
+  @override
+  Future<Member> renameMember(int id, String name) async => Member.fromJson(
+    await _send('PATCH', '/api/members/$id', body: {'name': name})
+        as Map<String, dynamic>,
+  );
+
+  @override
   Future<Chore> createChore({required String title, String notes = ''}) async =>
       Chore.fromJson(
-        await _send('POST', '/api/chores', {'title': title, 'notes': notes})
-            as Map<String, dynamic>,
+        await _send(
+          'POST',
+          '/api/chores',
+          body: {'title': title, 'notes': notes},
+        ) as Map<String, dynamic>,
       );
 
   @override
@@ -45,11 +70,11 @@ class HttpChorebanApi implements ChorebanApi {
   /// Sends a request to [path], with [body] as JSON if given, and decodes the
   /// JSON answer.
   ///
-  /// An error answer carrying the API's `{"error": ...}` shape throws
-  /// [ChorebanApiException]. Anything else that isn't a successful JSON
-  /// answer (no connection, a timeout, something other than a Choreban
-  /// server) throws [HouseholdUnreachable].
-  Future<Object?> _send(String method, String path, [Object? body]) async {
+  /// A non-2xx answer carrying the API's `{"error": ...}` body throws
+  /// [ChorebanApiException]. Any other failure to get a JSON answer (no
+  /// connection, a timeout, something other than a Choreban server
+  /// answering) throws [HouseholdUnreachable].
+  Future<Object?> _send(String method, String path, {Object? body}) async {
     final http.Response res;
     try {
       final request = http.Request(method, address.resolve(path));
@@ -57,21 +82,22 @@ class HttpChorebanApi implements ChorebanApi {
         request.headers['Content-Type'] = 'application/json';
         request.body = jsonEncode(body);
       }
-      res = await http.Response.fromStream(await _client.send(request))
-          .timeout(_timeout);
+      res = await http.Response.fromStream(
+        await _client.send(request).timeout(_timeout),
+      ).timeout(_timeout);
     } catch (e) {
       throw HouseholdUnreachable(e);
     }
     if (res.statusCode == 204) return null;
-    final Object? decoded;
+    final Object? json;
     try {
-      decoded = jsonDecode(utf8.decode(res.bodyBytes));
+      json = jsonDecode(utf8.decode(res.bodyBytes));
     } catch (e) {
       throw HouseholdUnreachable('$method $path: status ${res.statusCode}, $e');
     }
-    if (res.statusCode >= 200 && res.statusCode < 300) return decoded;
-    if (decoded is Map && decoded['error'] is String) {
-      throw ChorebanApiException(res.statusCode, decoded['error'] as String);
+    if (res.statusCode >= 200 && res.statusCode < 300) return json;
+    if (json is Map && json['error'] is String) {
+      throw ChorebanApiException(res.statusCode, json['error'] as String);
     }
     throw HouseholdUnreachable('$method $path: status ${res.statusCode}');
   }
