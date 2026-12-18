@@ -26,6 +26,11 @@ abstract interface class ChorebanApi {
   /// [ChorebanApiException].
   Future<Member> renameMember(int id, String name);
 
+  /// Removes Member [id], who becomes a Former Member: their To do and Doing
+  /// Chores become unassigned, and Chores in Done and the History keep them
+  /// as Assignee. An unknown or Former Member throws [ChorebanApiException].
+  Future<void> removeMember(int id);
+
   /// Adds a Chore at the top of To do and returns it. Throws
   /// [ChorebanApiException] if the server rejects it (for example, an empty
   /// title, or an [assigneeId] that isn't a Member).

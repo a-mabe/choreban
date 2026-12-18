@@ -19,13 +19,13 @@ const errNoSuchAssignee = "There's no such Member to assign."
 
 // checkAssignable reports whether Member id can be made an Assignee, using
 // q (a transaction, so the check and the write see the same data). This is
-// the one place that decides who can be assigned: today any existing
-// Member.
+// the one place that decides who can be assigned: current Members only, never
+// a Former Member.
 func checkAssignable(q interface {
 	QueryRow(string, ...any) *sql.Row
 }, id int64) (bool, error) {
 	var one int
-	err := q.QueryRow(`SELECT 1 FROM members WHERE id = ?`, id).Scan(&one)
+	err := q.QueryRow(`SELECT 1 FROM members WHERE id = ? AND former = 0`, id).Scan(&one)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}

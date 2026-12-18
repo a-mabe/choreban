@@ -78,6 +78,39 @@ class FakeChorebanApi implements ChorebanApi {
     return renamed;
   }
 
+  /// Makes Member [id] a Former Member, as the server does: they leave the
+  /// list, and their To do and Doing Chores become unassigned.
+  @override
+  Future<void> removeMember(int id) async {
+    _ensureReachable();
+    final i = _members.indexWhere((m) => m.id == id);
+    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    _formerMembers.add(_members.removeAt(i));
+    for (final column in [ChoreColumn.todo, ChoreColumn.doing]) {
+      final chores = _chores[column]!;
+      for (var j = 0; j < chores.length; j++) {
+        final c = chores[j];
+        if (c.assignee?.id != id) continue;
+        chores[j] = Chore(
+          id: c.id,
+          title: c.title,
+          notes: c.notes,
+          column: c.column,
+          createdAt: c.createdAt,
+          movedIntoDoneAt: c.movedIntoDoneAt,
+          dueDate: c.dueDate,
+        );
+      }
+    }
+  }
+
+  /// Former Members: no longer listed or assignable, but still named on
+  /// their Done and History Chores.
+  final List<Member> _formerMembers = [];
+
+  bool _isFormer(Member? m) =>
+      m != null && _formerMembers.any((f) => f.id == m.id);
+
   int _nextMemberId = 1;
 
   /// Trims [name] and rejects it if empty, as the server does.
@@ -92,7 +125,7 @@ class FakeChorebanApi implements ChorebanApi {
   int _nextId = 1;
 
   /// The Member [id] as an Assignee, or the server's 400 if there's no such
-  /// Member.
+  /// current Member (a Former Member included).
   Member _assignable(int id) => _members.firstWhere(
     (m) => m.id == id,
     orElse: () => throw const ChorebanApiException(
@@ -253,7 +286,7 @@ class FakeChorebanApi implements ChorebanApi {
   }
 
   /// Puts a History Chore back at the top of To do, with the server's 404
-  /// and 409.
+  /// and 409. A Former Member Assignee is cleared.
   @override
   Future<Chore> restoreChore(int id) async {
     _ensureReachable();
@@ -275,7 +308,8 @@ class FakeChorebanApi implements ChorebanApi {
       column: ChoreColumn.todo,
       createdAt: old.createdAt,
       dueDate: old.dueDate,
-      assignee: old.assignee,
+      // A Former Member can't be an Assignee on the Board.
+      assignee: _isFormer(old.assignee) ? null : old.assignee,
     );
     _chores[ChoreColumn.todo]!.insert(0, restored);
     return _withOverdue(restored);

@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../api/choreban_api.dart';
 import '../connection/household_unreachable_view.dart';
 
-/// The Household's current Members, where any Member can add or rename one.
+/// The Household's current Members, where any Member can add, rename or
+/// remove one.
 class MembersScreen extends StatefulWidget {
   const MembersScreen({super.key, required this.api});
 
@@ -62,6 +63,46 @@ class _MembersScreenState extends State<MembersScreen> {
     if (renamed != null) await _load();
   }
 
+  /// After confirming, makes [member] a Former Member. If another Member
+  /// already removed them (404), the list just reloads.
+  Future<void> _remove(Member member) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove ${member.name}?'),
+        content: Text(
+          "${member.name}'s To do and Doing Chores will have no Assignee. "
+          'Chores in Done and the History keep their name.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.api.removeMember(member.id);
+    } on ChorebanApiException catch (e) {
+      if (e.statusCode != 404) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } on HouseholdUnreachable {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Can't reach the Household.")),
+      );
+      return;
+    }
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final members = _members;
@@ -81,7 +122,11 @@ class _MembersScreenState extends State<MembersScreen> {
                 for (final m in members)
                   ListTile(
                     title: Text(m.name),
-                    trailing: const Icon(Icons.edit),
+                    trailing: IconButton(
+                      tooltip: 'Remove ${m.name}',
+                      icon: const Icon(Icons.person_remove),
+                      onPressed: () => _remove(m),
+                    ),
                     onTap: () => _rename(m),
                   ),
               ],

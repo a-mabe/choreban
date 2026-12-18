@@ -110,7 +110,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-/// One History Chore: its title, notes and when it was finished, with
+/// One History Chore: its title, notes, Due date, Assignee (a Former Member
+/// included) and when it was finished, with
 /// [actions] (such as restore and delete) beside it.
 class HistoryChoreTile extends StatelessWidget {
   const HistoryChoreTile(this.chore, {super.key, this.actions = const []});
@@ -148,6 +149,20 @@ class HistoryChoreTile extends StatelessWidget {
       if (chore.notes.isNotEmpty) ...[
         const SizedBox(height: 4),
         Text(chore.notes),
+      ],
+      if (chore.dueDate case final due?) ...[
+        const SizedBox(height: 4),
+        Text('Due ${formatDay(due)}', style: muted),
+      ],
+      if (chore.assignee case final assignee?) ...[
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Icon(Icons.person, size: 16, color: Theme.of(context).hintColor),
+            const SizedBox(width: 4),
+            Flexible(child: Text(assignee.name, style: muted)),
+          ],
+        ),
       ],
       if (finishedAt != null) ...[
         const SizedBox(height: 4),

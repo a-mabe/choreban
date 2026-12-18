@@ -31,7 +31,9 @@ void main() {
     expect(bins.notes, 'Blue bin goes out on Tuesdays.');
     expect(bins.column, ChoreColumn.done);
     expect(bins.movedIntoDoneAt, DateTime.utc(2026, 3, 3, 18, 30));
+    expect(bins.dueDate, DateTime(2026, 3, 3));
     expect(bins.assignee?.name, 'Sam');
+    expect(history.last.dueDate, isNull);
     expect(history.last.assignee, isNull);
   });
 
