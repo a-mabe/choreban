@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
@@ -260,8 +261,10 @@ class _DraggedChore {
   final int index;
 }
 
-/// A Chore on the Board that can be picked up with a long press (so a tap
-/// still opens the editor), and that other Chores can be dropped on.
+/// A Chore on the Board that can be picked up and dropped elsewhere, and that
+/// other Chores can be dropped on. With a mouse or trackpad it drags straight
+/// away; on a touch screen it needs a long press, so swiping still scrolls.
+/// Either way a tap or click still opens the editor.
 ///
 /// A Chore dropped on it takes its place: it lands above it, or below it when
 /// dragged down from higher in the same column. Either way its new position
@@ -294,7 +297,7 @@ class _DraggableChore extends StatelessWidget {
       builder: (context, candidates, _) {
         final incoming = candidates.nonNulls.firstOrNull;
         return LayoutBuilder(
-          builder: (context, constraints) => LongPressDraggable<_DraggedChore>(
+          builder: (context, constraints) => _PickUp<_DraggedChore>(
             data: dragged,
             feedback: Material(
               color: Colors.transparent,
@@ -367,6 +370,19 @@ class _ChoreCard extends StatelessWidget {
                   tooltip: '${quickMove.label}: ${chore.title}',
                   onPressed: () => onMove(quickMove.to),
                 ),
+              PopupMenuButton<ChoreColumn>(
+                icon: const Icon(Icons.more_vert),
+                tooltip: 'Move: ${chore.title}',
+                onSelected: onMove,
+                itemBuilder: (context) => [
+                  for (final column in ChoreColumn.values)
+                    if (column != chore.column)
+                      PopupMenuItem(
+                        value: column,
+                        child: Text('Move to ${column.label}'),
+                      ),
+                ],
+              ),
             ],
           ),
         ),
@@ -397,4 +413,63 @@ class _QuickMove {
     ),
     ChoreColumn.done => null,
   };
+}
+
+/// Picks up [child] for dragging: straight away with a mouse or trackpad, or
+/// after a long press on a touch screen (so swiping still scrolls the Board).
+class _PickUp<T extends Object> extends StatelessWidget {
+  const _PickUp({
+    required this.data,
+    required this.feedback,
+    required this.childWhenDragging,
+    required this.child,
+  });
+
+  final T data;
+  final Widget feedback;
+  final Widget childWhenDragging;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _DeviceDraggable<T>(
+    devices: const {PointerDeviceKind.touch, PointerDeviceKind.stylus},
+    delayed: true,
+    data: data,
+    feedback: feedback,
+    childWhenDragging: childWhenDragging,
+    child: _DeviceDraggable<T>(
+      devices: const {PointerDeviceKind.mouse, PointerDeviceKind.trackpad},
+      delayed: false,
+      data: data,
+      feedback: feedback,
+      childWhenDragging: childWhenDragging,
+      child: child,
+    ),
+  );
+}
+
+/// A [Draggable] that only responds to [devices], starting after a long press
+/// when [delayed] and straight away otherwise.
+class _DeviceDraggable<T extends Object> extends Draggable<T> {
+  const _DeviceDraggable({
+    required this.devices,
+    required this.delayed,
+    required super.data,
+    required super.feedback,
+    required super.childWhenDragging,
+    required super.child,
+  });
+
+  final Set<PointerDeviceKind> devices;
+  final bool delayed;
+
+  @override
+  MultiDragGestureRecognizer createRecognizer(
+    GestureMultiDragStartCallback onStart,
+  ) {
+    final recognizer = delayed
+        ? DelayedMultiDragGestureRecognizer(supportedDevices: devices)
+        : ImmediateMultiDragGestureRecognizer(supportedDevices: devices);
+    return recognizer..onStart = onStart;
+  }
 }
