@@ -59,6 +59,7 @@ func New(opts Options) (*Server, error) {
 	s.mux.HandleFunc("PATCH /api/chores/{id}", s.handleEditChore)
 	s.mux.HandleFunc("DELETE /api/chores/{id}", s.handleDeleteChore)
 	s.mux.HandleFunc("GET /api/history", s.handleHistory)
+	s.mux.HandleFunc("POST /api/history/{id}/restore", s.handleRestoreChore)
 	s.mux.HandleFunc("GET /api/members", s.handleListMembers)
 	s.mux.HandleFunc("POST /api/members", s.handleAddMember)
 	s.mux.HandleFunc("PATCH /api/members/{id}", s.handleRenameMember)
