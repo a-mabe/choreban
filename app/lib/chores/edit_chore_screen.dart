@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import 'delete_chore_button.dart';
 
 /// The Chore editor: change any Chore's title or notes. Saving sends only
 /// the fields the Member changed, so it doesn't overwrite another Member's
-/// change to a different field. Pops with the saved [Chore].
+/// change to a different field. Also hosts Delete.
+///
+/// Pops with true if the Chore was saved or deleted, so the Board reloads.
 class EditChoreScreen extends StatefulWidget {
   const EditChoreScreen({super.key, required this.api, required this.chore});
 
@@ -39,7 +42,7 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
   Future<void> _save() async {
     final changes = _changes;
     if (changes.isEmpty) {
-      Navigator.of(context).pop(widget.chore);
+      Navigator.of(context).pop(false);
       return;
     }
     setState(() {
@@ -57,7 +60,7 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
     }
     if (!mounted) return;
     if (chore != null) {
-      Navigator.of(context).pop(chore);
+      Navigator.of(context).pop(true);
       return;
     }
     setState(() {
@@ -69,7 +72,16 @@ class _EditChoreScreenState extends State<EditChoreScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Chore')),
+      appBar: AppBar(
+        title: const Text('Edit Chore'),
+        actions: [
+          DeleteChoreButton(
+            api: widget.api,
+            chore: widget.chore,
+            onDeleted: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

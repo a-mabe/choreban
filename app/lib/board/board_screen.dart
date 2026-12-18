@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import '../connection/household_unreachable_view.dart';
+import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
 import '../chores/edit_chore_screen.dart';
 
@@ -49,6 +51,14 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
+  void _openMembers() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => MembersScreen(api: widget.api),
+      ),
+    );
+  }
+
   Future<void> _addChore() async {
     final created = await Navigator.of(context).push<Chore>(
       MaterialPageRoute(builder: (_) => AddChoreScreen(api: widget.api)),
@@ -57,12 +67,12 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   Future<void> _editChore(Chore chore) async {
-    final saved = await Navigator.of(context).push<Chore>(
+    final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => EditChoreScreen(api: widget.api, chore: chore),
       ),
     );
-    if (saved != null) await _load();
+    if (changed ?? false) await _load();
   }
 
   @override
@@ -72,6 +82,11 @@ class _BoardScreenState extends State<BoardScreen> {
       appBar: AppBar(
         title: const Text('Choreban'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.people),
+            tooltip: 'Members',
+            onPressed: _openMembers,
+          ),
           if (widget.onOpenSettings != null)
             IconButton(
               icon: const Icon(Icons.settings),
@@ -88,7 +103,7 @@ class _BoardScreenState extends State<BoardScreen> {
               child: const Icon(Icons.add),
             ),
       body: _unreachable
-          ? _Unreachable(onRetry: _load)
+          ? HouseholdUnreachableView(onRetry: _load)
           : board == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -150,39 +165,6 @@ class _ChoreCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Text(chore.title),
-        ),
-      ),
-    );
-  }
-}
-
-class _Unreachable extends StatelessWidget {
-  const _Unreachable({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              "Can't reach the Household",
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Check that you are on the home network or Tailscale.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
         ),
       ),
     );
