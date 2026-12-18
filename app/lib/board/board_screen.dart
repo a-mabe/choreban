@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api/choreban_api.dart';
+import '../connection/household_unreachable_view.dart';
+import '../members/members_screen.dart';
 import '../chores/add_chore_screen.dart';
+import '../chores/delete_chore_button.dart';
 
 /// The Household's Board: To do, Doing and Done side by side.
 class BoardScreen extends StatefulWidget {
@@ -48,6 +51,14 @@ class _BoardScreenState extends State<BoardScreen> {
     }
   }
 
+  void _openMembers() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => MembersScreen(api: widget.api),
+      ),
+    );
+  }
+
   Future<void> _addChore() async {
     final created = await Navigator.of(context).push<Chore>(
       MaterialPageRoute(builder: (_) => AddChoreScreen(api: widget.api)),
@@ -78,6 +89,11 @@ class _BoardScreenState extends State<BoardScreen> {
       appBar: AppBar(
         title: const Text('Choreban'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.people),
+            tooltip: 'Members',
+            onPressed: _openMembers,
+          ),
           if (widget.onOpenSettings != null)
             IconButton(
               icon: const Icon(Icons.settings),
@@ -94,7 +110,7 @@ class _BoardScreenState extends State<BoardScreen> {
               child: const Icon(Icons.add),
             ),
       body: _unreachable
-          ? _Unreachable(onRetry: _load)
+          ? HouseholdUnreachableView(onRetry: _load)
           : board == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -103,7 +119,14 @@ class _BoardScreenState extends State<BoardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final column in board.columns)
-                    Expanded(child: _ColumnView(column, onMove: _moveChore)),
+                    Expanded(
+                      child: _ColumnView(
+                        column,
+                        api: widget.api,
+                        onChanged: _load,
+                        onMove: _moveChore,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -112,9 +135,20 @@ class _BoardScreenState extends State<BoardScreen> {
 }
 
 class _ColumnView extends StatelessWidget {
-  const _ColumnView(this.column, {required this.onMove});
+  const _ColumnView(
+    this.column, {
+    required this.api,
+    required this.onChanged,
+    required this.onMove,
+  });
 
   final BoardColumn column;
+  final ChorebanApi api;
+
+  /// Reloads the Board after a Chore changes.
+  final VoidCallback onChanged;
+
+  /// Moves a Chore to the top of another column.
   final void Function(Chore chore, ChoreColumn to) onMove;
 
   @override
@@ -132,16 +166,28 @@ class _ColumnView extends StatelessWidget {
           ),
         ),
         for (final chore in column.chores)
-          _ChoreCard(chore, onMove: (to) => onMove(chore, to)),
+          _ChoreCard(
+            chore,
+            api: api,
+            onChanged: onChanged,
+            onMove: (to) => onMove(chore, to),
+          ),
       ],
     );
   }
 }
 
 class _ChoreCard extends StatelessWidget {
-  const _ChoreCard(this.chore, {required this.onMove});
+  const _ChoreCard(
+    this.chore, {
+    required this.api,
+    required this.onChanged,
+    required this.onMove,
+  });
 
   final Chore chore;
+  final ChorebanApi api;
+  final VoidCallback onChanged;
   final void Function(ChoreColumn to) onMove;
 
   @override
@@ -150,21 +196,17 @@ class _ChoreCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        padding: const EdgeInsets.only(left: 12),
         child: Row(
           children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(chore.title),
-              ),
-            ),
+            Expanded(child: Text(chore.title)),
             if (quickMove != null)
               IconButton(
                 icon: Icon(quickMove.icon),
                 tooltip: '${quickMove.label}: ${chore.title}',
                 onPressed: () => onMove(quickMove.to),
               ),
+            DeleteChoreButton(api: api, chore: chore, onDeleted: onChanged),
           ],
         ),
       ),
@@ -194,37 +236,4 @@ class _QuickMove {
     ),
     ChoreColumn.done => null,
   };
-}
-
-class _Unreachable extends StatelessWidget {
-  const _Unreachable({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              "Can't reach the Household",
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Check that you are on the home network or Tailscale.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
 }

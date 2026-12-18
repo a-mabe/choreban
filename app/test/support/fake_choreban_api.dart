@@ -30,6 +30,41 @@ class FakeChorebanApi implements ChorebanApi {
     ]);
   }
 
+  final List<Member> _members = [];
+
+  @override
+  Future<List<Member>> getMembers() async {
+    _ensureReachable();
+    return List.of(_members);
+  }
+
+  @override
+  Future<Member> addMember(String name) async {
+    _ensureReachable();
+    final member = Member(id: _nextMemberId++, name: _validName(name));
+    _members.add(member);
+    return member;
+  }
+
+  @override
+  Future<Member> renameMember(int id, String name) async {
+    _ensureReachable();
+    final i = _members.indexWhere((m) => m.id == id);
+    if (i < 0) throw const ChorebanApiException(404, 'no such Member');
+    return _members[i] = Member(id: id, name: _validName(name));
+  }
+
+  int _nextMemberId = 1;
+
+  /// Trims [name] and rejects it if empty, as the server does.
+  String _validName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const ChorebanApiException(400, "Name can't be empty.");
+    }
+    return trimmed;
+  }
+
   int _nextId = 1;
 
   /// Adds a Chore at the top of To do, rejecting a blank title with the
@@ -59,7 +94,7 @@ class FakeChorebanApi implements ChorebanApi {
     _ensureReachable();
     final old = _find(id);
     if (old == null) {
-      throw const ChorebanApiException(404, 'There is no such Chore.');
+      throw const ChorebanApiException(404, "There's no such Chore.");
     }
     _chores[old.column]!.remove(old);
     final moved = Chore(
@@ -78,14 +113,6 @@ class FakeChorebanApi implements ChorebanApi {
     return moved;
   }
 
-  /// Removes a Chore without the app knowing, as if another Member's device
-  /// had deleted it.
-  Future<void> deleteChoreForTest(int id) async {
-    for (final chores in _chores.values) {
-      chores.removeWhere((c) => c.id == id);
-    }
-  }
-
   Chore? _find(int id) {
     for (final chores in _chores.values) {
       for (final c in chores) {
@@ -93,6 +120,19 @@ class FakeChorebanApi implements ChorebanApi {
       }
     }
     return null;
+  }
+
+  /// Deletes a Chore from whichever column holds it, with the server's 404
+  /// if there is none.
+  @override
+  Future<void> deleteChore(int id) async {
+    _ensureReachable();
+    for (final chores in _chores.values) {
+      final before = chores.length;
+      chores.removeWhere((c) => c.id == id);
+      if (chores.length < before) return;
+    }
+    throw const ChorebanApiException(404, "There's no such Chore.");
   }
 
   void _ensureReachable() {

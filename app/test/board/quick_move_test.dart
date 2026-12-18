@@ -89,12 +89,12 @@ void main() {
     final api = FakeChorebanApi();
     final bins = await api.createChore(title: 'Bins');
     await pumpNativeApp(tester, api: api);
-    await api.deleteChoreForTest(bins.id);
+    await api.deleteChore(bins.id); // say, from another Member's phone
 
     await tester.tap(find.byTooltip('Start: Bins'));
     await tester.pumpAndSettle();
 
-    expect(find.text('There is no such Chore.'), findsOneWidget);
+    expect(find.text("There's no such Chore."), findsOneWidget);
     expect(find.text('Bins'), findsNothing);
   });
 }

@@ -19,7 +19,7 @@ type moveChoreRequest struct {
 func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "There is no such Chore.")
+		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
 	}
 	var req moveChoreRequest
@@ -47,7 +47,7 @@ func (s *Server) handleMoveChore(w http.ResponseWriter, r *http.Request) {
 	err = tx.QueryRow(`SELECT "column", position, moved_into_done_at FROM chores WHERE id = ?`, id).
 		Scan(&from, &position, &movedIntoDoneAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "There is no such Chore.")
+		writeError(w, http.StatusNotFound, "There's no such Chore.")
 		return
 	}
 	if err != nil {
