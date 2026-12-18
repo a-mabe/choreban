@@ -143,6 +143,30 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/choreban.plist
 
 Allow incoming connections for `choreban` if macOS asks, and turn off sleep for the machine (System Settings > Energy) so the server stays reachable.
 
+### Docker Compose (instead of steps 1–3)
+
+If the home machine runs Docker, `compose.yaml` at the repo root builds and runs everything. It builds the Flutter web app and the server inside the image, so the machine needs only Docker, not Flutter or Go.
+
+1. Copy the repo to the home machine (for example with `git clone`), and in its root create a `.env` file with the Household's timezone:
+
+   ```sh
+   CHOREBAN_TIMEZONE=Europe/London
+   # CHOREBAN_PORT=8080      # optional: the port on the home machine
+   ```
+
+   The timezone is required. A container's clock is UTC, so without it Due dates would become Overdue and Chores would move to the History at the wrong time.
+
+2. Build and start it. It restarts on its own after a reboot or a crash:
+
+   ```sh
+   docker compose up -d --build
+   docker compose ps            # shows "healthy" once it's answering
+   ```
+
+3. To update after pulling new code, run `docker compose up -d --build` again. The data is kept.
+
+The Household's data lives in the Docker volume `choreban-data`, as `choreban.db`. To see logs, run `docker compose logs -f`. Building the image on a Raspberry Pi works; it just takes a while, mostly for the Flutter web build. Steps 4–5 below are the same with Docker. For backups, see [step 6](#6-backups).
+
 ## 4. Reach it on the home network
 
 Members' phones and computers on the home Wi-Fi reach the server at `http://<home machine's address>:8080`, for example `http://192.168.1.20:8080` or `http://raspberrypi.local:8080`. Give the machine a fixed address (a DHCP reservation on the router) so this doesn't change. Set this address in the app, or open it in a browser for the web app. To install the iPhone app, see [ios-testflight.md](./ios-testflight.md). To install the Android app, see [android.md](./android.md).
@@ -183,3 +207,14 @@ sudo systemctl start choreban
 ```
 
 While the server is running, SQLite also keeps `choreban.db-wal` and `choreban.db-shm` next to the file. If you copy without stopping the server, copy those as well, or use `sqlite3 /var/lib/choreban/choreban.db ".backup '/somewhere/safe/choreban.db'"`. To restore, stop the server, put the copy back at `CHOREBAN_DB`, and start it again.
+
+With Docker Compose, the file is in the `choreban-data` volume. Stop the server, copy the file out with a throwaway container, and start it again:
+
+```sh
+docker compose stop
+docker run --rm -v choreban_choreban-data:/data -v "$PWD":/backup alpine \
+  cp /data/choreban.db /backup/choreban-$(date +%F).db
+docker compose start
+```
+
+The volume's full name starts with the Compose project name, which is the folder name (`choreban` above). `docker volume ls` shows it. To restore, stop the server and copy the other way, then make the file owned by the container's user: add `&& chown 10001 /data/choreban.db` after the `cp`.

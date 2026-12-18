@@ -5,3 +5,6 @@ dist/
 *.db
 *.db-shm
 *.db-wal
+
+# Per-machine Docker Compose settings (CHOREBAN_TIMEZONE, CHOREBAN_PORT).
+.env

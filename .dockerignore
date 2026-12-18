@@ -1,0 +1,17 @@
+# Only the sources the image build needs.
+.git
+.claude
+.env
+dist/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# Flutter and platform build output, rebuilt inside the image.
+app/build
+app/.dart_tool
+app/ios
+app/android
+app/macos
+app/linux
+app/windows
