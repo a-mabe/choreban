@@ -51,6 +51,33 @@ void main() {
     expect(jsonDecode(sent.single.body), {'notes': null});
   });
 
+  test('a Due date is sent as a day only', () async {
+    final (api, sent) = answering(
+      http.Response(readFixture('chore_overdue.json'), 200),
+    );
+
+    final chore = await api.editChore(
+      9,
+      ChoreEdit(dueDate: DateTime(2026, 3, 4)),
+    );
+
+    expect(jsonDecode(sent.single.body), {'dueDate': '2026-03-04'});
+    expect(chore.dueDate, DateTime(2026, 3, 14));
+    expect(chore.overdue, isTrue);
+  });
+
+  test('clearing the Due date sends null for it', () async {
+    final (api, sent) = answering(
+      http.Response(readFixture('chore.json'), 200),
+    );
+
+    final chore = await api.editChore(7, const ChoreEdit(clearDueDate: true));
+
+    expect(jsonDecode(sent.single.body), {'dueDate': null});
+    expect(chore.dueDate, isNull);
+    expect(chore.overdue, isFalse);
+  });
+
   test(
     'a rejected edit throws ChorebanApiException with its message',
     () async {

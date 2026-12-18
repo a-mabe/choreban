@@ -5,7 +5,12 @@ import 'package:choreban/api/choreban_api.dart';
 /// It holds the Household's data in memory and can be switched to
 /// [reachable] = false to act like a server that can't be reached.
 class FakeChorebanApi implements ChorebanApi {
-  FakeChorebanApi({this.reachable = true});
+  FakeChorebanApi({this.reachable = true, DateTime? today})
+    : today = today ?? DateTime.now();
+
+  /// The day it is in the Household timezone, which decides Overdue as the
+  /// server does.
+  DateTime today;
 
   /// Whether calls succeed. When false, every call throws
   /// [HouseholdUnreachable].
@@ -26,7 +31,8 @@ class FakeChorebanApi implements ChorebanApi {
     _ensureReachable();
     boardLoads++;
     return Board([
-      for (final c in ChoreColumn.values) BoardColumn(c, List.of(_chores[c]!)),
+      for (final c in ChoreColumn.values)
+        BoardColumn(c, [for (final chore in _chores[c]!) _withOverdue(chore)]),
     ]);
   }
 
@@ -91,7 +97,11 @@ class FakeChorebanApi implements ChorebanApi {
   /// the server does. An unknown id fails like the server's 404, and a
   /// History Chore like its 409.
   @override
-  Future<Chore> moveChore(int id, {required ChoreColumn to}) async {
+  Future<Chore> moveChore(
+    int id, {
+    required ChoreColumn to,
+    int? position,
+  }) async {
     _ensureReachable();
     if (_history.any((c) => c.id == id)) {
       throw const ChorebanApiException(
@@ -103,6 +113,13 @@ class FakeChorebanApi implements ChorebanApi {
     if (old == null) {
       throw const ChorebanApiException(404, "There's no such Chore.");
     }
+    final others = _chores[to]!.where((c) => c.id != id).length;
+    if (position != null && (position < 0 || position > others)) {
+      throw const ChorebanApiException(
+        400,
+        'That position is outside the column.',
+      );
+    }
     _chores[old.column]!.remove(old);
     final moved = Chore(
       id: old.id,
@@ -110,14 +127,15 @@ class FakeChorebanApi implements ChorebanApi {
       notes: old.notes,
       column: to,
       createdAt: old.createdAt,
+      dueDate: old.dueDate,
       movedIntoDoneAt: to != ChoreColumn.done
           ? null
           : old.column == ChoreColumn.done
           ? old.movedIntoDoneAt
           : DateTime.now().toUtc(),
     );
-    _chores[to]!.insert(0, moved);
-    return moved;
+    _chores[to]!.insert(position ?? 0, moved);
+    return _withOverdue(moved);
   }
 
   Chore? _find(int id) {
@@ -141,13 +159,16 @@ class FakeChorebanApi implements ChorebanApi {
       final i = chores.indexWhere((c) => c.id == id);
       if (i < 0) continue;
       final old = chores[i];
-      return chores[i] = Chore(
-        id: old.id,
-        title: title ?? old.title,
-        notes: edit.notes ?? old.notes,
-        column: old.column,
-        createdAt: old.createdAt,
-        movedIntoDoneAt: old.movedIntoDoneAt,
+      return _withOverdue(
+        chores[i] = Chore(
+          id: old.id,
+          title: title ?? old.title,
+          notes: edit.notes ?? old.notes,
+          column: old.column,
+          createdAt: old.createdAt,
+          movedIntoDoneAt: old.movedIntoDoneAt,
+          dueDate: edit.clearDueDate ? null : _day(edit.dueDate) ?? old.dueDate,
+        ),
       );
     }
     throw const ChorebanApiException(404, "There's no such Chore.");
@@ -183,7 +204,7 @@ class FakeChorebanApi implements ChorebanApi {
   @override
   Future<List<Chore>> getHistory() async {
     _ensureReachable();
-    return List.of(_history)
+    return [for (final c in _history) _withOverdue(c)]
       ..sort((a, b) => b.movedIntoDoneAt!.compareTo(a.movedIntoDoneAt!));
   }
 
@@ -209,10 +230,30 @@ class FakeChorebanApi implements ChorebanApi {
       notes: old.notes,
       column: ChoreColumn.todo,
       createdAt: old.createdAt,
+      dueDate: old.dueDate,
     );
     _chores[ChoreColumn.todo]!.insert(0, restored);
-    return restored;
+    return _withOverdue(restored);
   }
+
+  static DateTime? _day(DateTime? t) =>
+      t == null ? null : DateTime(t.year, t.month, t.day);
+
+  /// [chore] with Overdue worked out as the server does: in To do or Doing
+  /// with a Due date before [today].
+  Chore _withOverdue(Chore chore) => Chore(
+    id: chore.id,
+    title: chore.title,
+    notes: chore.notes,
+    column: chore.column,
+    createdAt: chore.createdAt,
+    movedIntoDoneAt: chore.movedIntoDoneAt,
+    dueDate: chore.dueDate,
+    overdue:
+        chore.column != ChoreColumn.done &&
+        chore.dueDate != null &&
+        chore.dueDate!.isBefore(_day(today)!),
+  );
 
   void _ensureReachable() {
     if (!reachable) throw const HouseholdUnreachable('fake is unreachable');

@@ -9,7 +9,9 @@
           "notes": "",
           "column": "todo",
           "createdAt": "2026-03-10T16:05:00Z",
-          "movedIntoDoneAt": null
+          "movedIntoDoneAt": null,
+          "dueDate": null,
+          "overdue": false
         },
         {
           "id": 7,
@@ -17,7 +19,9 @@
           "notes": "Blue bin goes out on Tuesdays.",
           "column": "todo",
           "createdAt": "2026-03-10T16:00:00Z",
-          "movedIntoDoneAt": null
+          "movedIntoDoneAt": null,
+          "dueDate": null,
+          "overdue": false
         }
       ]
     },
@@ -31,7 +35,9 @@
           "notes": "",
           "column": "done",
           "createdAt": "2026-03-09T18:00:00Z",
-          "movedIntoDoneAt": "2026-03-10T15:30:00Z"
+          "movedIntoDoneAt": "2026-03-10T15:30:00Z",
+          "dueDate": null,
+          "overdue": false
         }
       ]
     }

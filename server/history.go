@@ -41,12 +41,14 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
+	today := s.today()
 	for rows.Next() {
 		c, err := scanChore(rows)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "could not load the History")
 			return
 		}
+		c.markOverdue(today)
 		h.Chores = append(h.Chores, c)
 	}
 	if err := rows.Err(); err != nil {
