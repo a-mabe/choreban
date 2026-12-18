@@ -1,0 +1,10 @@
+# Build output from scripts/build.sh, wherever it's run from.
+dist/
+
+# Local SQLite databases, with their write-ahead log files.
+*.db
+*.db-shm
+*.db-wal
+
+# Per-machine Docker Compose settings (CHOREBAN_TIMEZONE, CHOREBAN_PORT).
+.env

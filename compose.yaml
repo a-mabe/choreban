@@ -1,0 +1,29 @@
+# Runs Choreban on a home server. See docs/deployment.md ("Running with
+# Docker Compose").
+#
+#   CHOREBAN_TIMEZONE=Europe/London docker compose up -d --build
+#
+# Or put CHOREBAN_TIMEZONE (and optionally CHOREBAN_PORT) in a .env file next
+# to this one.
+#
+# Never expose this port to the internet (no router port forwarding): Choreban
+# has no sign-in, and anyone who can reach it can change the Household's
+# Chores (ADR 0002). Reach it from outside home through Tailscale instead.
+
+services:
+  choreban:
+    build: .
+    image: choreban:latest
+    restart: unless-stopped
+    environment:
+      # The Household timezone decides when a Due date is Overdue and when a
+      # Chore moves to the History. Required: a container's clock is UTC.
+      CHOREBAN_TIMEZONE: ${CHOREBAN_TIMEZONE:?Set CHOREBAN_TIMEZONE to the Household's timezone, e.g. Europe/London}
+    ports:
+      - "${CHOREBAN_PORT:-8080}:8080"
+    volumes:
+      - choreban-data:/data
+
+volumes:
+  # The Household's data: one SQLite file, choreban.db.
+  choreban-data:
