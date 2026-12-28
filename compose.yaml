@@ -1,7 +1,9 @@
-# Runs Choreban on a home server. See docs/deployment.md ("Running with
-# Docker Compose").
+# Runs Choreban on a home server. See docs/deployment.md ("Docker Compose").
 #
-#   CHOREBAN_TIMEZONE=Europe/London docker compose up -d --build
+#   CHOREBAN_TIMEZONE=Europe/London docker compose up -d
+#
+# This pulls the published image (ghcr.io/a-mabe/choreban). To build it
+# here from the sources instead, add --build.
 #
 # Or put CHOREBAN_TIMEZONE (and optionally CHOREBAN_PORT) in a .env file next
 # to this one.
@@ -12,8 +14,8 @@
 
 services:
   choreban:
+    image: ghcr.io/a-mabe/choreban:latest
     build: .
-    image: choreban:latest
     restart: unless-stopped
     environment:
       # The Household timezone decides when a Due date is Overdue and when a

@@ -145,9 +145,9 @@ Allow incoming connections for `choreban` if macOS asks, and turn off sleep for 
 
 ### Docker Compose (instead of steps 1–3)
 
-If the home machine runs Docker, `compose.yaml` at the repo root builds and runs everything. It builds the Flutter web app and the server inside the image, so the machine needs only Docker, not Flutter or Go.
+If the home machine runs Docker, `compose.yaml` at the repo root runs everything from the published image, `ghcr.io/a-mabe/choreban`. It holds the server and the web app, built for both `amd64` and `arm64` (Raspberry Pi), so the machine needs only Docker, not Flutter or Go. A GitHub workflow publishes a new `:latest` every time a change to the server or app lands on `main`. GitHub is only involved when you pull an image: the running server never contacts it, and you can always build the image yourself instead (step 2), so this keeps to [ADR 0003](./adr/0003-self-hosted-server.md).
 
-1. Copy the repo to the home machine (for example with `git clone`), and in its root create a `.env` file with the Household's timezone:
+1. Copy the repo to the home machine (for example with `git clone`; `compose.yaml` alone is enough if you won't build locally), and next to `compose.yaml` create a `.env` file with the Household's timezone:
 
    ```sh
    CHOREBAN_TIMEZONE=Europe/London
@@ -156,16 +156,25 @@ If the home machine runs Docker, `compose.yaml` at the repo root builds and runs
 
    The timezone is required. A container's clock is UTC, so without it Due dates would become Overdue and Chores would move to the History at the wrong time.
 
-2. Build and start it. It restarts on its own after a reboot or a crash:
+2. Start it. It restarts on its own after a reboot or a crash:
 
    ```sh
-   docker compose up -d --build
+   docker compose up -d
    docker compose ps            # shows "healthy" once it's answering
    ```
 
-3. To update after pulling new code, run `docker compose up -d --build` again. The data is kept.
+   To build the image on the home machine from the sources instead of pulling it, run `docker compose up -d --build`. This works on a Raspberry Pi; it just takes a while, mostly for the Flutter web build.
 
-The Household's data lives in the Docker volume `choreban-data`, as `choreban.db`. To see logs, run `docker compose logs -f`. Building the image on a Raspberry Pi works; it just takes a while, mostly for the Flutter web build. Steps 4–5 below are the same with Docker. For backups, see [step 6](#6-backups).
+3. To update, first [back up](#6-backups) the data, then pull the newest image and restart with it. The data is kept:
+
+   ```sh
+   docker compose pull
+   docker compose up -d
+   ```
+
+   Nothing updates on its own: the server only changes when you run these.
+
+The Household's data lives in the Docker volume `choreban-data`, as `choreban.db`. To see logs, run `docker compose logs -f`. Steps 4–5 below are the same with Docker. For backups, see [step 6](#6-backups).
 
 ## 4. Reach it on the home network
 

@@ -1,0 +1,51 @@
+# Checks that the Android app builds. The APK is signed with the debug key
+# (there is no android/key.properties in CI, see docs/android.md), so it is
+# for trying a change out, not for handing to the Household.
+name: Android build
+
+on:
+  pull_request:
+    paths:
+      - app/**
+      - .github/workflows/android.yml
+  push:
+    branches: [main]
+    paths:
+      - app/**
+      - .github/workflows/android.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Release APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          # Keep in step with FLUTTER_VERSION in the Dockerfile.
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: choreban-apk-${{ github.sha }}
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+          if-no-files-found: error
