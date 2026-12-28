@@ -1,5 +1,5 @@
 # Choreban: the Go server with the Flutter web build it serves, in one image.
-# See docs/deployment.md ("Running with Docker Compose").
+# See docs/deployment.md ("Docker Compose").
 #
 # The web build and the server are built on the build machine's own
 # architecture and the server is cross-compiled, so the image can be built
